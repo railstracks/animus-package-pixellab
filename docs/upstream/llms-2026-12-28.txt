@@ -1,0 +1,335 @@
+# PixelLab
+
+> PixelLab generates game-ready pixel art with AI: characters with 4 or 8 directions, animations, tilesets, isometric tiles, maps and map objects, UI, portraits, fonts, music and sound effects, plus pixel-exact editing. Agents reach it through a hosted MCP server or the REST API below.
+
+This file is generated from the live API on every deploy, so the endpoint list is current. Its one address is https://www.pixellab.ai/llms.txt.
+
+**How agents should use PixelLab:**
+
+- **In a coding agent** (Claude Code, Cursor, Codex, Windsurf): connect the MCP server at `https://api.pixellab.ai/mcp`. It is hosted, so there is nothing to install. It authenticates with the same API token, and its tools are made for agents. The [setup page](https://www.pixellab.ai/mcp) has the steps for each client, and the [MCP tool guide](https://api.pixellab.ai/mcp/docs) documents every tool and parameter.
+- **In code you are writing** (an app, a script, a game backend): call the REST API at `https://api.pixellab.ai/v2`. Send `Authorization: Bearer YOUR_API_TOKEN` on every request. Some endpoints answer with the result; others are asynchronous and return a job id that you poll until the result is ready. Each endpoint's response schema says which.
+- Take parameters and enum values from the [OpenAPI spec](https://api.pixellab.ai/v2/openapi.json) rather than guessing them. Its paths, like the ones below, are relative to `https://api.pixellab.ai/v2`. Each endpoint below links its own reference.
+- Generations spend the account's generations or credits. Ask the user before running a large batch.
+
+## API reference
+
+- [OpenAPI spec](https://api.pixellab.ai/v2/openapi.json): machine-readable schema of every endpoint, parameter, enum value, and request/response shape.
+- [Interactive API docs](https://api.pixellab.ai/v2/docs): browsable reference for all endpoints.
+- [API token](https://www.pixellab.ai/account): create an account and copy the token.
+
+## MCP and SDKs
+
+- [MCP server setup](https://www.pixellab.ai/mcp): connect `https://api.pixellab.ai/mcp` to Claude, Cursor, Codex, Windsurf and others.
+- [MCP tool guide](https://api.pixellab.ai/mcp/docs): every MCP tool, its parameters and costs, generated from the server.
+- [Python SDK](https://github.com/pixellab-code/pixellab-python): official Python client (`pip install pixellab`).
+- [JavaScript SDK](https://github.com/pixellab-code/pixellab-js): official JavaScript/TypeScript client.
+
+## Endpoints
+
+Grouped exactly as the [interactive docs](https://api.pixellab.ai/v2/docs) group them. Within each section the first endpoint listed is the one to reach for by default. A heading marked `(legacy)` has been superseded by the heading directly above it and should not be the starting point for a new integration, though none of them are scheduled for removal. The [OpenAPI spec](https://api.pixellab.ai/v2/openapi.json) has the same detail in machine-readable form.
+
+### Getting started
+
+#### Account
+
+- [`GET /balance`](https://api.pixellab.ai/v2/redoc#operation/get_balance_balance_get): Get balance
+
+#### Documentation
+
+- [`GET /llms.txt`](https://api.pixellab.ai/v2/redoc#operation/get_llms_txt_llms_txt_get): Get LLM-friendly API documentation
+
+### Images
+
+#### Create Image
+
+- [`POST /generate-image-v2`](https://api.pixellab.ai/v2/redoc#operation/generate_image_v2_generate_image_v2_post): Generate image (Pro)
+- [`POST /create-image-pixen`](https://api.pixellab.ai/v2/redoc#operation/generate_image_pixen_create_image_pixen_post): Create image (pixen)
+- [`POST /generate-with-style-v2`](https://api.pixellab.ai/v2/redoc#operation/generate_with_style_v2_generate_with_style_v2_post): Generate with style (Pro)
+- [`POST /create-image-pro-flash`](https://api.pixellab.ai/v2/redoc#operation/create_image_pro_flash): Create image (Pro Flash)
+- [`GET /pro-flash/capabilities`](https://api.pixellab.ai/v2/redoc#operation/get_pro_flash_capabilities): Get Pro Flash capabilities
+- [`GET /pro-flash/cost`](https://api.pixellab.ai/v2/redoc#operation/get_pro_flash_cost): Estimate Pro Flash generation cost
+- [`POST /create-image-pixflux`](https://api.pixellab.ai/v2/redoc#operation/generate_image_pixflux_create_image_pixflux_post): Create image (pixflux)
+- [`POST /create-image-pixflux-background`](https://api.pixellab.ai/v2/redoc#operation/create_image_pixflux_background_create_image_pixflux_background_post): Create image (pixflux, background)
+- [`POST /create-image-bitforge`](https://api.pixellab.ai/v2/redoc#operation/generate_image_bitforge_create_image_bitforge_post): Create image (bitforge)
+
+#### Image to Pixel Art
+
+- [`POST /image-to-pixelart`](https://api.pixellab.ai/v2/redoc#operation/image_to_pixelart_image_to_pixelart_post): Convert image to pixel art
+- [`POST /image-to-pixelart-pro`](https://api.pixellab.ai/v2/redoc#operation/image_to_pixelart_pro_image_to_pixelart_pro_post): Convert image to pixel art (Pro)
+- [`POST /image-to-pixelart-pro-flash`](https://api.pixellab.ai/v2/redoc#operation/image_to_pixelart_pro_flash): Convert image to pixel art (Pro Flash)
+
+### Characters
+
+#### Character Creation
+
+- [`POST /create-character-v3`](https://api.pixellab.ai/v2/redoc#operation/create_character_v3_create_character_v3_post): Create character (v3, 8 rotations)
+- [`POST /create-character-pro`](https://api.pixellab.ai/v2/redoc#operation/create_character_pro_create_character_pro_post): Create character with Pro mode (8 directions)
+- [`POST /characters/animations`](https://api.pixellab.ai/v2/redoc#operation/create_character_animation_characters_animations_post): Create Character Animation
+- [`POST /animate-character`](https://api.pixellab.ai/v2/redoc#operation/create_character_animation_animate_character_post): Animate character
+- [`POST /create-character-state`](https://api.pixellab.ai/v2/redoc#operation/create_character_state_create_character_state_post): Create a state of an existing character
+- [`POST /create-character-pro-flash`](https://api.pixellab.ai/v2/redoc#operation/create_character_pro_flash): Create character (Pro Flash)
+- [`POST /create-character-with-4-directions`](https://api.pixellab.ai/v2/redoc#operation/create_character_with_4_directions_create_character_with_4_directions_post): Create character with 4 directions
+
+#### Character Library
+
+- [`GET /characters`](https://api.pixellab.ai/v2/redoc#operation/list_characters_characters_get): List user's characters
+- [`GET /characters/{character_id}`](https://api.pixellab.ai/v2/redoc#operation/get_character_characters__character_id__get): Get character details
+- [`DELETE /characters/{character_id}`](https://api.pixellab.ai/v2/redoc#operation/delete_character_v2_characters__character_id__delete): Delete one character state
+- [`PATCH /characters/{character_id}`](https://api.pixellab.ai/v2/redoc#operation/patch_character_characters__character_id__patch): Rename a character
+- [`GET /characters/{character_id}/zip`](https://api.pixellab.ai/v2/redoc#operation/download_character_characters__character_id__zip_get): Export character as ZIP
+- [`GET /characters/{character_id}/spritesheet`](https://api.pixellab.ai/v2/redoc#operation/download_character_spritesheet_characters__character_id__spritesheet_get): Export character as spritesheet
+- [`PATCH /characters/{character_id}/tags`](https://api.pixellab.ai/v2/redoc#operation/update_character_tags_characters__character_id__tags_patch): Update character tags
+- [`DELETE /characters/{character_id}/animations`](https://api.pixellab.ai/v2/redoc#operation/delete_character_animations_characters__character_id__animations_delete): Delete animations from a character
+- [`DELETE /characters/{character_id}/animations/{animation_group_id}`](https://api.pixellab.ai/v2/redoc#operation/delete_character_animation_group_characters__character_id__animations__animation_group_id__delete): Delete all directions of a character animation
+- [`PATCH /characters/{character_id}/animations/{animation_group_id}`](https://api.pixellab.ai/v2/redoc#operation/patch_character_animation_characters__character_id__animations__animation_group_id__patch): Rename a character animation
+- [`DELETE /characters/{character_id}/animations/{animation_group_id}/directions/{direction}`](https://api.pixellab.ai/v2/redoc#operation/delete_character_animation_direction_characters__character_id__animations__animation_group_id__directions__direction__delete): Delete one direction of a character animation
+- [`POST /characters/{character_id}/duplicate`](https://api.pixellab.ai/v2/redoc#operation/duplicate_character_state_characters__character_id__duplicate_post): Duplicate a character state
+- [`POST /characters/{character_id}/ungroup`](https://api.pixellab.ai/v2/redoc#operation/ungroup_character_state_characters__character_id__ungroup_post): Split a state off into its own character
+- [`POST /characters/{character_id}/canvas`](https://api.pixellab.ai/v2/redoc#operation/change_character_canvas_size_characters__character_id__canvas_post): Change a character's canvas size
+- [`POST /characters/{character_id}/animations/{animation_group_id}/mirror`](https://api.pixellab.ai/v2/redoc#operation/mirror_character_animation_characters__character_id__animations__animation_group_id__mirror_post): Mirror a character animation direction
+- [`GET /characters/{character_id}/aseprite`](https://api.pixellab.ai/v2/redoc#operation/export_character_aseprite_characters__character_id__aseprite_get): Export character as Aseprite
+- [`GET /characters/{character_id}/gif`](https://api.pixellab.ai/v2/redoc#operation/export_character_gif_characters__character_id__gif_get): Export character as GIF
+
+#### Character Equipment
+
+- [`GET /characters/{character_id}/equipment`](https://api.pixellab.ai/v2/redoc#operation/get_equipment_characters__character_id__equipment_get): Get a character's equipment
+- [`POST /characters/{character_id}/equipment/items`](https://api.pixellab.ai/v2/redoc#operation/make_item_characters__character_id__equipment_items_post): Make an equipment item
+- [`POST /characters/{character_id}/equipment/items/{item_id}/wear`](https://api.pixellab.ai/v2/redoc#operation/wear_item_characters__character_id__equipment_items__item_id__wear_post): Wear or take off an equipment item
+- [`DELETE /characters/{character_id}/equipment/items/{item_id}`](https://api.pixellab.ai/v2/redoc#operation/delete_item_characters__character_id__equipment_items__item_id__delete): Delete an equipment item
+- [`PATCH /characters/{character_id}/equipment/items/{item_id}`](https://api.pixellab.ai/v2/redoc#operation/rename_item_characters__character_id__equipment_items__item_id__patch): Rename an equipment item
+- [`POST /characters/{character_id}/equipment/items/{item_id}/recolour`](https://api.pixellab.ai/v2/redoc#operation/recolour_item_characters__character_id__equipment_items__item_id__recolour_post): Recolour an equipment item
+- [`POST /characters/{character_id}/equipment/fit-hair`](https://api.pixellab.ai/v2/redoc#operation/fit_hair_characters__character_id__equipment_fit_hair_post): Fit the worn hair under the worn headwear
+- [`POST /characters/{character_id}/equipment/animations/{animation_group_id}`](https://api.pixellab.ai/v2/redoc#operation/dress_animation_characters__character_id__equipment_animations__animation_group_id__post): Put equipment on an animation
+- [`POST /characters/{character_id}/equipment/take-apart`](https://api.pixellab.ai/v2/redoc#operation/take_apart_characters__character_id__equipment_take_apart_post): Take a character's outfit apart into items
+- [`GET /characters/{character_id}/equipment/export`](https://api.pixellab.ai/v2/redoc#operation/export_equipment_characters__character_id__equipment_export_get): Download a character's equipment as ZIP
+
+### Objects
+
+#### Object Creation
+
+- [`POST /create-1-direction-object`](https://api.pixellab.ai/v2/redoc#operation/create_1_direction_object_create_1_direction_object_post): Create a 1-direction object
+- [`POST /create-8-direction-object`](https://api.pixellab.ai/v2/redoc#operation/create_8_direction_object_create_8_direction_object_post): Create an 8-direction object
+- [`POST /create-object-pro-flash`](https://api.pixellab.ai/v2/redoc#operation/create_object_pro_flash): Create object (Pro Flash)
+- [`POST /objects/{object_id}/animations`](https://api.pixellab.ai/v2/redoc#operation/animate_object_objects__object_id__animations_post): Add an animation to an existing object
+- [`POST /objects/{object_id}/states`](https://api.pixellab.ai/v2/redoc#operation/create_object_state_objects__object_id__states_post): Create a state of an existing object
+- [`POST /objects/{object_id}/select-frames`](https://api.pixellab.ai/v2/redoc#operation/select_object_frames_objects__object_id__select_frames_post): Keep frames of a review object, or keep an 8-direction expansion
+- [`POST /objects/{object_id}/dismiss-review`](https://api.pixellab.ai/v2/redoc#operation/dismiss_review_objects__object_id__dismiss_review_post): Discard a review: a frame pack, or an 8-direction expansion
+- [`POST /objects/{object_id}/expand-rotations`](https://api.pixellab.ai/v2/redoc#operation/expand_object_rotations_objects__object_id__expand_rotations_post): Expand a 1-direction object into 8 directions
+- [`POST /objects/import`](https://api.pixellab.ai/v2/redoc#operation/import_object_objects_import_post): Import a PNG as an object
+
+#### Object Library
+
+- [`DELETE /objects/{object_id}/animations`](https://api.pixellab.ai/v2/redoc#operation/delete_object_animations_objects__object_id__animations_delete): Delete animations from an object
+- [`GET /objects`](https://api.pixellab.ai/v2/redoc#operation/list_objects_objects_get): List user's objects
+- [`GET /objects/{object_id}`](https://api.pixellab.ai/v2/redoc#operation/get_object_objects__object_id__get): Get object details
+- [`DELETE /objects/{object_id}`](https://api.pixellab.ai/v2/redoc#operation/delete_object_objects__object_id__delete): Delete an object and all associated data
+- [`PATCH /objects/{object_id}`](https://api.pixellab.ai/v2/redoc#operation/patch_object_objects__object_id__patch): Rename an object
+- [`PATCH /objects/{object_id}/tags`](https://api.pixellab.ai/v2/redoc#operation/update_object_tags_objects__object_id__tags_patch): Update object tags
+- [`GET /objects/{object_id}/spritesheet`](https://api.pixellab.ai/v2/redoc#operation/download_object_spritesheet_objects__object_id__spritesheet_get): Export object as spritesheet
+- [`PATCH /objects/{object_id}/animations/{animation_group_id}`](https://api.pixellab.ai/v2/redoc#operation/patch_object_animation_objects__object_id__animations__animation_group_id__patch): Rename an object animation
+- [`POST /objects/{object_id}/duplicate`](https://api.pixellab.ai/v2/redoc#operation/duplicate_object_state_objects__object_id__duplicate_post): Duplicate an object state
+- [`POST /objects/{object_id}/ungroup`](https://api.pixellab.ai/v2/redoc#operation/ungroup_object_state_objects__object_id__ungroup_post): Split a state off into its own object
+- [`POST /objects/{object_id}/canvas`](https://api.pixellab.ai/v2/redoc#operation/change_object_canvas_size_objects__object_id__canvas_post): Change an object's canvas size
+- [`POST /objects/{object_id}/animations/{animation_group_id}/mirror`](https://api.pixellab.ai/v2/redoc#operation/mirror_object_animation_objects__object_id__animations__animation_group_id__mirror_post): Mirror an object animation direction
+- [`GET /objects/{object_id}/aseprite`](https://api.pixellab.ai/v2/redoc#operation/export_object_aseprite_objects__object_id__aseprite_get): Export object as Aseprite
+- [`GET /objects/{object_id}/gif`](https://api.pixellab.ai/v2/redoc#operation/export_object_gif_objects__object_id__gif_get): Export object as GIF
+- [`GET /objects/{object_id}/zip`](https://api.pixellab.ai/v2/redoc#operation/export_object_zip_objects__object_id__zip_get): Export object as ZIP
+
+### Animation
+
+#### Animate
+
+- [`POST /animate-with-text-v3`](https://api.pixellab.ai/v2/redoc#operation/animate_with_text_v3_animate_with_text_v3_post): Animate with text (v3)
+- [`POST /animate-pixminimax`](https://api.pixellab.ai/v2/redoc#operation/animate_pixminimax_animate_pixminimax_post): Animate with text (PixMiniMax)
+- [`POST /interpolation-v2`](https://api.pixellab.ai/v2/redoc#operation/interpolation_v2_interpolation_v2_post): Interpolate (Pro)
+- [`POST /edit-animation-v2`](https://api.pixellab.ai/v2/redoc#operation/edit_animation_v2_edit_animation_v2_post): Edit animation (Pro)
+- [`POST /transfer-outfit-v2`](https://api.pixellab.ai/v2/redoc#operation/transfer_outfit_v2_transfer_outfit_v2_post): Transfer outfit (Pro)
+- [`POST /animate-with-text-v2`](https://api.pixellab.ai/v2/redoc#operation/animate_with_text_v2_animate_with_text_v2_post): Animate with text (pro)
+- [`POST /animate-with-text`](https://api.pixellab.ai/v2/redoc#operation/animate_with_text_animate_with_text_post): Animate with text
+
+#### Skeleton Animation
+
+- [`POST /estimate-skeleton`](https://api.pixellab.ai/v2/redoc#operation/estimate_skeleton_estimate_skeleton_post): Estimate skeleton
+- [`POST /estimate-custom-skeleton`](https://api.pixellab.ai/v2/redoc#operation/estimate_custom_skeleton_estimate_custom_skeleton_post): Estimate custom skeleton
+- [`POST /animate-with-skeleton-v3`](https://api.pixellab.ai/v2/redoc#operation/animate_with_skeleton_v3_animate_with_skeleton_v3_post): Animate with skeleton v3
+- [`POST /animate-with-skeleton`](https://api.pixellab.ai/v2/redoc#operation/animate_with_skeleton_animate_with_skeleton_post): Animate with skeleton
+
+#### VFX
+
+- [`POST /vfx`](https://api.pixellab.ai/v2/redoc#operation/create_vfx_vfx_post): Create VFX
+- [`GET /vfx/effects`](https://api.pixellab.ai/v2/redoc#operation/list_vfx_effects_vfx_effects_get): List saved effects
+- [`DELETE /vfx/effects/{effect_id}`](https://api.pixellab.ai/v2/redoc#operation/delete_vfx_effect_vfx_effects__effect_id__delete): Delete a saved effect
+
+### Rotation
+
+#### Rotate
+
+- [`POST /generate-8-rotations-v3`](https://api.pixellab.ai/v2/redoc#operation/generate_8_rotations_v3_generate_8_rotations_v3_post): Generate 8 rotations (v3)
+- [`POST /generate-8-rotations-v2`](https://api.pixellab.ai/v2/redoc#operation/generate_8_rotations_v2_generate_8_rotations_v2_post): Generate 8 rotations (Pro)
+- [`POST /rotate`](https://api.pixellab.ai/v2/redoc#operation/generate_rotation_rotate_post): Rotate character or object
+
+### Editing
+
+#### Edit
+
+- [`POST /edit-images-v2`](https://api.pixellab.ai/v2/redoc#operation/edit_images_v2_edit_images_v2_post): Edit images (Pro)
+- [`POST /edit-image-pixen`](https://api.pixellab.ai/v2/redoc#operation/edit_image_pixen_edit_image_pixen_post): Edit image (pixen)
+- [`POST /save-to-asset`](https://api.pixellab.ai/v2/redoc#operation/save_to_asset_save_to_asset_post): Save pixels into a stored asset
+- [`POST /edit-image-pro-flash`](https://api.pixellab.ai/v2/redoc#operation/edit_image_pro_flash): Edit image (Pro Flash)
+- [`POST /edit-image`](https://api.pixellab.ai/v2/redoc#operation/edit_image_edit_image_post): Edit image
+
+#### Inpaint
+
+- [`POST /inpaint-v3`](https://api.pixellab.ai/v2/redoc#operation/inpaint_v3_inpaint_v3_post): Inpaint image (Pro)
+- [`POST /inpaint-image-pro-flash`](https://api.pixellab.ai/v2/redoc#operation/inpaint_image_pro_flash): Inpaint image (Pro Flash)
+- [`POST /inpaint`](https://api.pixellab.ai/v2/redoc#operation/generate_inpainting_inpaint_post): Inpaint image
+
+### Maps & tiles
+
+#### Tilesets
+
+- [`POST /tilesets`](https://api.pixellab.ai/v2/redoc#operation/generate_tileset_tilesets_post): Create a tileset · alias of /create-tileset
+- [`GET /tilesets`](https://api.pixellab.ai/v2/redoc#operation/list_tilesets_tilesets_get): List user's tilesets
+- [`POST /create-tileset`](https://api.pixellab.ai/v2/redoc#operation/generate_tileset_create_tileset_post): Create top-down tileset (async processing)
+- [`GET /tilesets/{tileset_id}`](https://api.pixellab.ai/v2/redoc#operation/get_tileset_tilesets__tileset_id__get): Get generated tileset by ID
+- [`DELETE /tilesets/{tileset_id}`](https://api.pixellab.ai/v2/redoc#operation/delete_topdown_tileset_tilesets__tileset_id__delete): Delete a top-down tileset
+- [`PATCH /tilesets/{tileset_id}`](https://api.pixellab.ai/v2/redoc#operation/patch_tileset_tilesets__tileset_id__patch): Rename a tileset
+- [`PATCH /tilesets/{tileset_id}/shape`](https://api.pixellab.ai/v2/redoc#operation/change_tileset_shape_tilesets__tileset_id__shape_patch): Change a crisp tileset's shape
+- [`POST /tilesets/import`](https://api.pixellab.ai/v2/redoc#operation/import_tileset_tilesets_import_post): Import your own tileset (free)
+- [`POST /tilesets-sidescroller`](https://api.pixellab.ai/v2/redoc#operation/generate_tileset_sidescroller_tilesets_sidescroller_post): Create a sidescroller tileset · alias of /create-tileset-sidescroller
+- [`GET /tilesets-sidescroller`](https://api.pixellab.ai/v2/redoc#operation/list_sidescroller_tilesets_tilesets_sidescroller_get): List your sidescroller tilesets
+- [`POST /create-tileset-sidescroller`](https://api.pixellab.ai/v2/redoc#operation/generate_tileset_sidescroller_create_tileset_sidescroller_post): Create sidescroller tileset (async processing)
+- [`DELETE /tilesets-sidescroller/{tileset_id}`](https://api.pixellab.ai/v2/redoc#operation/delete_sidescroller_tileset_tilesets_sidescroller__tileset_id__delete): Delete a sidescroller tileset
+- [`GET /tilesets-sidescroller/{tileset_id}`](https://api.pixellab.ai/v2/redoc#operation/get_sidescroller_tileset_tilesets_sidescroller__tileset_id__get): Get a sidescroller tileset by ID
+
+#### Tiles
+
+- [`POST /create-tiles-pro`](https://api.pixellab.ai/v2/redoc#operation/create_tiles_pro_create_tiles_pro_post): Create tiles pro (async processing)
+- [`GET /tiles-pro/{tile_id}`](https://api.pixellab.ai/v2/redoc#operation/get_tiles_pro_tiles_pro__tile_id__get): Get generated tiles pro by ID
+- [`DELETE /tiles-pro/{tile_id}`](https://api.pixellab.ai/v2/redoc#operation/delete_tiles_pro_tiles_pro__tile_id__delete): Delete a tiles-pro tile
+- [`POST /tiles-pro/import`](https://api.pixellab.ai/v2/redoc#operation/import_tiles_pro_tiles_pro_import_post): Import your own tiles (free)
+- [`GET /tiles-pro`](https://api.pixellab.ai/v2/redoc#operation/list_tiles_pro_tiles_pro_get): List your tiles-pro tiles
+- [`POST /create-isometric-tile`](https://api.pixellab.ai/v2/redoc#operation/generate_isometric_tile_create_isometric_tile_post): Create isometric tile (async processing)
+- [`GET /isometric-tiles/{tile_id}`](https://api.pixellab.ai/v2/redoc#operation/get_isometric_tile_isometric_tiles__tile_id__get): Get generated isometric tile by ID
+- [`DELETE /isometric-tiles/{tile_id}`](https://api.pixellab.ai/v2/redoc#operation/delete_isometric_tile_isometric_tiles__tile_id__delete): Delete an isometric tile
+- [`GET /isometric-tiles`](https://api.pixellab.ai/v2/redoc#operation/list_isometric_tiles_isometric_tiles_get): List user's isometric tiles
+- [`POST /create-texture`](https://api.pixellab.ai/v2/redoc#operation/create_texture_create_texture_post): Create texture
+
+#### Map Objects
+
+- [`POST /map-objects`](https://api.pixellab.ai/v2/redoc#operation/create_map_object_map_objects_post): Create map object
+- [`GET /map-objects/{object_id}`](https://api.pixellab.ai/v2/redoc#operation/get_map_object_map_objects__object_id__get): Get map object status + metadata
+
+#### Rooms
+
+- [`POST /create-room`](https://api.pixellab.ai/v2/redoc#operation/create_room_create_room_post): Create room
+- [`POST /rooms/{room_id}/cut-out-furniture`](https://api.pixellab.ai/v2/redoc#operation/cut_out_room_furniture_rooms__room_id__cut_out_furniture_post): Cut out a room's furniture
+- [`POST /rooms/{room_id}/add-furniture-to-objects`](https://api.pixellab.ai/v2/redoc#operation/add_furniture_to_objects_rooms__room_id__add_furniture_to_objects_post): Put a room's furniture in Objects
+- [`GET /rooms`](https://api.pixellab.ai/v2/redoc#operation/list_rooms_rooms_get): List rooms
+- [`GET /rooms/{room_id}`](https://api.pixellab.ai/v2/redoc#operation/get_room_detail_rooms__room_id__get): Get room
+- [`DELETE /rooms/{room_id}`](https://api.pixellab.ai/v2/redoc#operation/delete_room_rooms__room_id__delete): Delete room
+- [`GET /rooms/{room_id}/pack.zip`](https://api.pixellab.ai/v2/redoc#operation/room_pack_zip_rooms__room_id__pack_zip_get): Download a room pack
+- [`GET /rooms/{room_id}/kit.zip`](https://api.pixellab.ai/v2/redoc#operation/room_kit_zip_rooms__room_id__kit_zip_get): Download a room's building kit
+
+#### Parallax Backgrounds
+
+- [`POST /create-parallax-background`](https://api.pixellab.ai/v2/redoc#operation/create_parallax_background_create_parallax_background_post): Create parallax background
+- [`GET /parallax-backgrounds`](https://api.pixellab.ai/v2/redoc#operation/list_parallax_backgrounds_parallax_backgrounds_get): List parallax backgrounds
+- [`GET /parallax-backgrounds/{background_id}`](https://api.pixellab.ai/v2/redoc#operation/get_parallax_background_parallax_backgrounds__background_id__get): Get parallax background
+- [`DELETE /parallax-backgrounds/{background_id}`](https://api.pixellab.ai/v2/redoc#operation/delete_parallax_background_parallax_backgrounds__background_id__delete): Delete parallax background
+
+### Interface & dialogue
+
+#### Game UI
+
+- [`POST /create-ui-asset`](https://api.pixellab.ai/v2/redoc#operation/create_ui_asset_create_ui_asset_post): Create UI panel (Pro)
+- [`POST /generate-ui-v2`](https://api.pixellab.ai/v2/redoc#operation/generate_ui_v2_generate_ui_v2_post): Generate UI (Pro)
+- [`POST /ui-assets/{ui_asset_id}/split`](https://api.pixellab.ai/v2/redoc#operation/split_ui_asset_ui_assets__ui_asset_id__split_post): Split UI template into elements
+- [`POST /ui-assets/states`](https://api.pixellab.ai/v2/redoc#operation/create_ui_states_ui_assets_states_post): Create UI element states
+- [`GET /ui-assets`](https://api.pixellab.ai/v2/redoc#operation/list_ui_assets_ui_assets_get): List UI assets
+- [`GET /ui-assets/{ui_asset_id}`](https://api.pixellab.ai/v2/redoc#operation/get_ui_asset_ui_assets__ui_asset_id__get): Get UI asset
+- [`DELETE /ui-assets/{ui_asset_id}`](https://api.pixellab.ai/v2/redoc#operation/delete_ui_asset_ui_assets__ui_asset_id__delete): Delete UI asset
+- [`PATCH /ui-assets/{ui_asset_id}`](https://api.pixellab.ai/v2/redoc#operation/update_ui_asset_ui_assets__ui_asset_id__patch): Update UI asset
+- [`GET /ui-assets/{ui_asset_id}/zip`](https://api.pixellab.ai/v2/redoc#operation/download_ui_asset_zip_ui_assets__ui_asset_id__zip_get): Download UI asset as ZIP
+
+#### Portraits & Voice
+
+- [`POST /portrait-character-pro`](https://api.pixellab.ai/v2/redoc#operation/portrait_character_pro_portrait_character_pro_post): Portrait ↔ character (Pro)
+- [`GET /portrait-character-pro/{job_id}`](https://api.pixellab.ai/v2/redoc#operation/get_portrait_character_portrait_character_pro__job_id__get): Get portrait ↔ character job status + result
+- [`POST /characters/{character_id}/portrait`](https://api.pixellab.ai/v2/redoc#operation/set_portrait_characters__character_id__portrait_post): Set a character's portrait
+- [`DELETE /characters/{character_id}/portrait`](https://api.pixellab.ai/v2/redoc#operation/remove_portrait_characters__character_id__portrait_delete): Delete a character's portrait
+- [`DELETE /characters/{character_id}/vocal-animation/{mood}`](https://api.pixellab.ai/v2/redoc#operation/remove_vocal_expression_characters__character_id__vocal_animation__mood__delete): Delete one talking expression
+- [`POST /vocal-animation`](https://api.pixellab.ai/v2/redoc#operation/create_vocal_animation_vocal_animation_post): Generate talking mouth positions for a portrait
+- [`GET /vocal-animation/{job_id}`](https://api.pixellab.ai/v2/redoc#operation/get_vocal_animation_vocal_animation__job_id__get): Get mouth-position job status + result
+- [`POST /talking-gif`](https://api.pixellab.ai/v2/redoc#operation/create_talking_gif_talking_gif_post): Lip-sync text to a talking GIF (free)
+- [`POST /lip-sync`](https://api.pixellab.ai/v2/redoc#operation/get_lip_sync_lip_sync_post): Get the lip-sync frame plan for text (free)
+
+#### Fonts
+
+- [`POST /generate-font-pro`](https://api.pixellab.ai/v2/redoc#operation/generate_font_pro_generate_font_pro_post): Generate pixel font (Pro)
+- [`GET /generate-font-pro/{job_id}`](https://api.pixellab.ai/v2/redoc#operation/get_font_generate_font_pro__job_id__get): Get font-pro job status + result
+
+### Audio
+
+#### Music
+
+- [`POST /music`](https://api.pixellab.ai/v2/redoc#operation/create_music_music_post): Create music
+- [`GET /music`](https://api.pixellab.ai/v2/redoc#operation/list_music_music_get): List music
+- [`POST /music/{song_id}/loop`](https://api.pixellab.ai/v2/redoc#operation/loop_music_music__song_id__loop_post): Loop music
+- [`POST /music/improve-style`](https://api.pixellab.ai/v2/redoc#operation/improve_music_style_music_improve_style_post): Improve a music style
+- [`POST /music/lyrics`](https://api.pixellab.ai/v2/redoc#operation/write_lyrics_music_lyrics_post): Write lyrics
+- [`GET /music/{song_id}`](https://api.pixellab.ai/v2/redoc#operation/get_music_music__song_id__get): Get music
+- [`PATCH /music/{song_id}`](https://api.pixellab.ai/v2/redoc#operation/rename_music_music__song_id__patch): Rename music
+- [`DELETE /music/{song_id}`](https://api.pixellab.ai/v2/redoc#operation/delete_music_music__song_id__delete): Delete music
+
+#### Sound Effects
+
+- [`POST /sound-effects`](https://api.pixellab.ai/v2/redoc#operation/create_sound_effect_sound_effects_post): Create sound effect
+- [`GET /sound-effects`](https://api.pixellab.ai/v2/redoc#operation/list_sound_effects_sound_effects_get): List sound effects
+- [`GET /sound-effects/{sound_effect_id}`](https://api.pixellab.ai/v2/redoc#operation/get_sound_effect_sound_effects__sound_effect_id__get): Get sound effect
+- [`PATCH /sound-effects/{sound_effect_id}`](https://api.pixellab.ai/v2/redoc#operation/rename_sound_effect_sound_effects__sound_effect_id__patch): Rename sound effect
+- [`DELETE /sound-effects/{sound_effect_id}`](https://api.pixellab.ai/v2/redoc#operation/delete_sound_effect_sound_effects__sound_effect_id__delete): Delete sound effect
+
+### Utilities
+
+#### Cleanup
+
+- [`POST /unzoom`](https://api.pixellab.ai/v2/redoc#operation/unzoom_endpoint_unzoom_post): Unzoom pixel art
+- [`POST /correct-pixelart`](https://api.pixellab.ai/v2/redoc#operation/correct_pixelart_endpoint_correct_pixelart_post): Correct pixel art
+- [`POST /reduce-colors`](https://api.pixellab.ai/v2/redoc#operation/reduce_colors_endpoint_reduce_colors_post): Reduce colors
+- [`POST /remove-background`](https://api.pixellab.ai/v2/redoc#operation/remove_background_endpoint_remove_background_post): Remove background
+- [`POST /normal-map`](https://api.pixellab.ai/v2/redoc#operation/normal_map_normal_map_post): Normal map
+- [`POST /resize`](https://api.pixellab.ai/v2/redoc#operation/resize_image_resize_post): Resize pixel art image
+
+#### Enhance Prompt
+
+- [`POST /enhance-pixen-prompt`](https://api.pixellab.ai/v2/redoc#operation/enhance_pixen_prompt_enhance_pixen_prompt_post): Enhance pixen prompt
+- [`POST /enhance-character-v3-prompt`](https://api.pixellab.ai/v2/redoc#operation/enhance_character_v3_prompt_enhance_character_v3_prompt_post): Enhance character v3 prompt
+- [`POST /enhance-animation-v3-prompt`](https://api.pixellab.ai/v2/redoc#operation/enhance_animation_v3_prompt_enhance_animation_v3_prompt_post): Enhance animation v3 prompt
+
+#### Image to Text
+
+- [`POST /image-to-text`](https://api.pixellab.ai/v2/redoc#operation/image_to_text_endpoint_image_to_text_post): Image to text
+
+#### Jobs
+
+- [`GET /background-jobs/{job_id}`](https://api.pixellab.ai/v2/redoc#operation/get_background_job_status_background_jobs__job_id__get): Get background job status
+- [`DELETE /background-jobs/{job_id}`](https://api.pixellab.ai/v2/redoc#operation/cancel_background_job_background_jobs__job_id__delete): Cancel a background job
+
+#### Uploads
+
+- [`POST /uploads`](https://api.pixellab.ai/v2/redoc#operation/create_upload_uploads_post): Upload an image to reference from other tools
+- [`POST /uploads/{ticket}`](https://api.pixellab.ai/v2/redoc#operation/create_upload_with_ticket_uploads__ticket__post): Upload an image with an upload URL from the MCP tool
+
+## Guides
+
+- [Ways to use PixelLab](https://www.pixellab.ai/docs/ways-to-use-pixellab): the web tools, editor plugins, MCP and API side by side.
+- [Getting started](https://www.pixellab.ai/docs/getting-started): first steps.
+- [Rotating a character](https://www.pixellab.ai/docs/guides/rotating-a-character): generating 4- and 8-directional rotations.
+- [Map tiles](https://www.pixellab.ai/docs/guides/map-tiles): creating Wang tilesets for top-down games.
+
+## Optional
+
+- [Website docs](https://www.pixellab.ai/docs): the web tools and editor plugins, for people rather than agents.
+- [Discord](https://discord.gg/pBeyTBF8T7): community and support.
+- [Email support](mailto:support@pixellab.ai): contact the team.

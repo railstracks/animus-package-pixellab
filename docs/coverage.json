@@ -1,0 +1,2338 @@
+{
+  "what": "Registry of PixelLab API v2 operations and the package commands that wrap them. One row per command.",
+  "spec": {
+    "source": "https://api.pixellab.ai/v2/openapi.json",
+    "snapshot": "2026-12-28",
+    "file": "docs/upstream/v2-openapi-2026-12-28.json",
+    "sha256": "ce01fb80eec7d0b0f99c1ff71027de0c65e1ec961e0bade1504b097c18fe16fc",
+    "server": "https://api.pixellab.ai/v2/",
+    "paths": 155,
+    "operations": 181
+  },
+  "operations_assigned": 180,
+  "commands": [
+    {
+      "name": "generate pixflux",
+      "issue": null,
+      "milestone": "0.2.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/create-image-pixflux",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "generate bitforge",
+      "issue": null,
+      "milestone": "0.2.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/create-image-bitforge",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "animate skeleton",
+      "issue": null,
+      "milestone": "0.2.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/animate-with-skeleton",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "animate text",
+      "issue": null,
+      "milestone": "0.2.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/animate-with-text",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "rotate",
+      "issue": null,
+      "milestone": "0.2.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/rotate",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "inpaint",
+      "issue": null,
+      "milestone": "0.2.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/inpaint",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "skeleton estimate",
+      "issue": null,
+      "milestone": "0.2.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/estimate-skeleton",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "balance get",
+      "issue": null,
+      "milestone": "0.2.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/balance",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "job get",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/background-jobs/{job_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "job cancel",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "DELETE",
+          "path": "/background-jobs/{job_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "upload",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/uploads",
+          "mode": "sync"
+        },
+        {
+          "method": "POST",
+          "path": "/uploads/{ticket}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "create pixen",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/create-image-pixen",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "create pro flash",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/create-image-pro-flash",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "generate pro",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/generate-image-v2",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "generate style",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/generate-with-style-v2",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "generate background",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/create-image-pixflux-background",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "pro flash capabilities",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/pro-flash/capabilities",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "pro flash cost",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/pro-flash/cost",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "image to pixelart",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/image-to-pixelart",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "image to pixelart pro",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/image-to-pixelart-pro",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "image to pixelart pro flash",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/image-to-pixelart-pro-flash",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "animate text v3",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/animate-with-text-v3",
+          "mode": "job (200 + job id)"
+        }
+      ]
+    },
+    {
+      "name": "animate text pro",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/animate-with-text-v2",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "animate pixminimax",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/animate-pixminimax",
+          "mode": "job (200 + job id)"
+        }
+      ]
+    },
+    {
+      "name": "animation edit",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/edit-animation-v2",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "animation interpolate",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/interpolation-v2",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "transfer outfit",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/transfer-outfit-v2",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "skeleton estimate custom",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/estimate-custom-skeleton",
+          "mode": "job (200 + job id)"
+        }
+      ]
+    },
+    {
+      "name": "animate skeleton v3",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/animate-with-skeleton-v3",
+          "mode": "job (200 + job id)"
+        }
+      ]
+    },
+    {
+      "name": "rotate 8",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/generate-8-rotations-v3",
+          "mode": "job (200 + job id)"
+        }
+      ]
+    },
+    {
+      "name": "rotate 8 pro",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/generate-8-rotations-v2",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "create character",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/create-character-v3",
+          "mode": "job (200 + job id)"
+        }
+      ]
+    },
+    {
+      "name": "create character pro",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/create-character-pro",
+          "mode": "job (200 + job id)"
+        }
+      ]
+    },
+    {
+      "name": "create character pro flash",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/create-character-pro-flash",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "create character 4 directions",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/create-character-with-4-directions",
+          "mode": "job (200 + job id)"
+        }
+      ]
+    },
+    {
+      "name": "character state create",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/create-character-state",
+          "mode": "job (200 + job id)"
+        }
+      ]
+    },
+    {
+      "name": "character animate",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/animate-character",
+          "mode": "job (200 + job id)"
+        }
+      ]
+    },
+    {
+      "name": "character animation create",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/characters/animations",
+          "mode": "job (200 + job id)"
+        }
+      ]
+    },
+    {
+      "name": "create object",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/create-1-direction-object",
+          "mode": "job (200 + job id)"
+        }
+      ]
+    },
+    {
+      "name": "create object 8 directions",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/create-8-direction-object",
+          "mode": "job (200 + job id)"
+        }
+      ]
+    },
+    {
+      "name": "create object pro flash",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/create-object-pro-flash",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "edit image",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/edit-image",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "edit pixen",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/edit-image-pixen",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "edit pro flash",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/edit-image-pro-flash",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "edit images pro",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/edit-images-v2",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "asset save",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/save-to-asset",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "inpaint pro",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/inpaint-v3",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "inpaint pro flash",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/inpaint-image-pro-flash",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "unzoom",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/unzoom",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "correct pixelart",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/correct-pixelart",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "reduce colors",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/reduce-colors",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "remove background",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/remove-background",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "resize",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/resize",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "normal map",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/normal-map",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "image to text",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/image-to-text",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "enhance animation prompt",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/enhance-animation-v3-prompt",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "enhance character prompt",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/enhance-character-v3-prompt",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "enhance pixen prompt",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/enhance-pixen-prompt",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "vfx create",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/vfx",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "vfx list",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/vfx/effects",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "vfx delete",
+      "issue": null,
+      "milestone": "0.3.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "DELETE",
+          "path": "/vfx/effects/{effect_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "character list",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/characters",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "character get",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/characters/{character_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "character rename",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "PATCH",
+          "path": "/characters/{character_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "character tags set",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "PATCH",
+          "path": "/characters/{character_id}/tags",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "character delete",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "DELETE",
+          "path": "/characters/{character_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "character duplicate",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/characters/{character_id}/duplicate",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "character ungroup",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/characters/{character_id}/ungroup",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "character canvas set",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/characters/{character_id}/canvas",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "character export zip",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/characters/{character_id}/zip",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "character export spritesheet",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/characters/{character_id}/spritesheet",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "character export gif",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/characters/{character_id}/gif",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "character export aseprite",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/characters/{character_id}/aseprite",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "character animation delete",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "DELETE",
+          "path": "/characters/{character_id}/animations",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "character animation delete group",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "DELETE",
+          "path": "/characters/{character_id}/animations/{animation_group_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "character animation rename",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "PATCH",
+          "path": "/characters/{character_id}/animations/{animation_group_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "character animation delete direction",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "DELETE",
+          "path": "/characters/{character_id}/animations/{animation_group_id}/directions/{direction}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "character animation mirror",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/characters/{character_id}/animations/{animation_group_id}/mirror",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "character equipment get",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/characters/{character_id}/equipment",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "character equipment export",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/characters/{character_id}/equipment/export",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "equipment item create",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/characters/{character_id}/equipment/items",
+          "mode": "job (200 + job id)"
+        }
+      ]
+    },
+    {
+      "name": "equipment item rename",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "PATCH",
+          "path": "/characters/{character_id}/equipment/items/{item_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "equipment item delete",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "DELETE",
+          "path": "/characters/{character_id}/equipment/items/{item_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "equipment item recolour",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/characters/{character_id}/equipment/items/{item_id}/recolour",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "equipment item wear",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/characters/{character_id}/equipment/items/{item_id}/wear",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "equipment wear on animation",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/characters/{character_id}/equipment/animations/{animation_group_id}",
+          "mode": "job (200 + job id)"
+        }
+      ]
+    },
+    {
+      "name": "equipment fit hair",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/characters/{character_id}/equipment/fit-hair",
+          "mode": "job (200 + job id)"
+        }
+      ]
+    },
+    {
+      "name": "equipment take apart",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/characters/{character_id}/equipment/take-apart",
+          "mode": "job (200 + job id)"
+        }
+      ]
+    },
+    {
+      "name": "character portrait set",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/characters/{character_id}/portrait",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "character portrait delete",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "DELETE",
+          "path": "/characters/{character_id}/portrait",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "character vocal delete",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "DELETE",
+          "path": "/characters/{character_id}/vocal-animation/{mood}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "lip sync",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/lip-sync",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "talking gif",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/talking-gif",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "vocal animation create",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/vocal-animation",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "vocal animation get",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/vocal-animation/{job_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "portrait character create",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/portrait-character-pro",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "portrait character get",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/portrait-character-pro/{job_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "font generate",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/generate-font-pro",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "font get",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/generate-font-pro/{job_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "object import",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/objects/import",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "object animation create",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/objects/{object_id}/animations",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "object state create",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/objects/{object_id}/states",
+          "mode": "job (200 + job id)"
+        }
+      ]
+    },
+    {
+      "name": "object expand rotations",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/objects/{object_id}/expand-rotations",
+          "mode": "job (200 + job id)"
+        }
+      ]
+    },
+    {
+      "name": "object review dismiss",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/objects/{object_id}/dismiss-review",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "object review select",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/objects/{object_id}/select-frames",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "object list",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/objects",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "object get",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/objects/{object_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "object rename",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "PATCH",
+          "path": "/objects/{object_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "object delete",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "DELETE",
+          "path": "/objects/{object_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "object tags set",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "PATCH",
+          "path": "/objects/{object_id}/tags",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "object duplicate",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/objects/{object_id}/duplicate",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "object ungroup",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/objects/{object_id}/ungroup",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "object canvas set",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/objects/{object_id}/canvas",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "object export zip",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/objects/{object_id}/zip",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "object export spritesheet",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/objects/{object_id}/spritesheet",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "object export gif",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/objects/{object_id}/gif",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "object export aseprite",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/objects/{object_id}/aseprite",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "object animation delete",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "DELETE",
+          "path": "/objects/{object_id}/animations",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "object animation rename",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "PATCH",
+          "path": "/objects/{object_id}/animations/{animation_group_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "object animation mirror",
+      "issue": null,
+      "milestone": "0.4.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/objects/{object_id}/animations/{animation_group_id}/mirror",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "tileset create",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/create-tileset",
+          "mode": "job (202)"
+        },
+        {
+          "method": "POST",
+          "path": "/tilesets",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "tileset import",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/tilesets/import",
+          "mode": "sync (201)"
+        }
+      ]
+    },
+    {
+      "name": "tileset list",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/tilesets",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "tileset get",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/tilesets/{tileset_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "tileset rename",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "PATCH",
+          "path": "/tilesets/{tileset_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "tileset shape set",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "PATCH",
+          "path": "/tilesets/{tileset_id}/shape",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "tileset delete",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "DELETE",
+          "path": "/tilesets/{tileset_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "tileset sidescroller create",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/create-tileset-sidescroller",
+          "mode": "job (202)"
+        },
+        {
+          "method": "POST",
+          "path": "/tilesets-sidescroller",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "tileset sidescroller list",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/tilesets-sidescroller",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "tileset sidescroller get",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/tilesets-sidescroller/{tileset_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "tileset sidescroller delete",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "DELETE",
+          "path": "/tilesets-sidescroller/{tileset_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "tiles create",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/create-tiles-pro",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "isometric tile create",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/create-isometric-tile",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "texture create",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/create-texture",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "tiles list",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/tiles-pro",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "tiles get",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/tiles-pro/{tile_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "tiles import",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/tiles-pro/import",
+          "mode": "sync (201)"
+        }
+      ]
+    },
+    {
+      "name": "tiles delete",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "DELETE",
+          "path": "/tiles-pro/{tile_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "isometric tile list",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/isometric-tiles",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "isometric tile get",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/isometric-tiles/{tile_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "isometric tile delete",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "DELETE",
+          "path": "/isometric-tiles/{tile_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "room create",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/create-room",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "room list",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/rooms",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "room get",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/rooms/{room_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "room delete",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "DELETE",
+          "path": "/rooms/{room_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "room furniture to objects",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/rooms/{room_id}/add-furniture-to-objects",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "room furniture cut out",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/rooms/{room_id}/cut-out-furniture",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "room export kit",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/rooms/{room_id}/kit.zip",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "room export pack",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/rooms/{room_id}/pack.zip",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "map object create",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/map-objects",
+          "mode": "job (200 + job id)"
+        }
+      ]
+    },
+    {
+      "name": "map object get",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/map-objects/{object_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "parallax create",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/create-parallax-background",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "parallax list",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/parallax-backgrounds",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "parallax get",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/parallax-backgrounds/{background_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "parallax delete",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "DELETE",
+          "path": "/parallax-backgrounds/{background_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "ui asset create",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/create-ui-asset",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "ui generate",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/generate-ui-v2",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "ui states create",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/ui-assets/states",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "ui list",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/ui-assets",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "ui asset get",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/ui-assets/{ui_asset_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "ui asset update",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "PATCH",
+          "path": "/ui-assets/{ui_asset_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "ui asset split",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/ui-assets/{ui_asset_id}/split",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "ui asset export",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/ui-assets/{ui_asset_id}/zip",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "ui asset delete",
+      "issue": null,
+      "milestone": "0.5.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "DELETE",
+          "path": "/ui-assets/{ui_asset_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "music list",
+      "issue": null,
+      "milestone": "0.6.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/music",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "music create",
+      "issue": null,
+      "milestone": "0.6.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/music",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "music style improve",
+      "issue": null,
+      "milestone": "0.6.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/music/improve-style",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "music lyrics write",
+      "issue": null,
+      "milestone": "0.6.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/music/lyrics",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "music get",
+      "issue": null,
+      "milestone": "0.6.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/music/{song_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "music rename",
+      "issue": null,
+      "milestone": "0.6.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "PATCH",
+          "path": "/music/{song_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "music loop",
+      "issue": null,
+      "milestone": "0.6.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/music/{song_id}/loop",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "music delete",
+      "issue": null,
+      "milestone": "0.6.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "DELETE",
+          "path": "/music/{song_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "sfx list",
+      "issue": null,
+      "milestone": "0.6.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/sound-effects",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "sfx create",
+      "issue": null,
+      "milestone": "0.6.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/sound-effects",
+          "mode": "job (202)"
+        }
+      ]
+    },
+    {
+      "name": "sfx get",
+      "issue": null,
+      "milestone": "0.6.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/sound-effects/{sound_effect_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "sfx rename",
+      "issue": null,
+      "milestone": "0.6.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "PATCH",
+          "path": "/sound-effects/{sound_effect_id}",
+          "mode": "sync"
+        }
+      ]
+    },
+    {
+      "name": "sfx delete",
+      "issue": null,
+      "milestone": "0.6.0",
+      "status": "planned",
+      "operations": [
+        {
+          "method": "DELETE",
+          "path": "/sound-effects/{sound_effect_id}",
+          "mode": "sync"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "method": "GET",
+      "path": "/llms.txt",
+      "reason": "documentation text (llms.txt), not an API capability"
+    }
+  ]
+}
