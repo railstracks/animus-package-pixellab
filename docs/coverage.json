@@ -13,7 +13,7 @@
   "commands": [
     {
       "name": "generate pixflux",
-      "issue": null,
+      "issue": 2,
       "milestone": "0.2.0",
       "status": "planned",
       "operations": [
@@ -26,7 +26,7 @@
     },
     {
       "name": "generate bitforge",
-      "issue": null,
+      "issue": 2,
       "milestone": "0.2.0",
       "status": "planned",
       "operations": [
@@ -39,7 +39,7 @@
     },
     {
       "name": "animate skeleton",
-      "issue": null,
+      "issue": 2,
       "milestone": "0.2.0",
       "status": "planned",
       "operations": [
@@ -52,7 +52,7 @@
     },
     {
       "name": "animate text",
-      "issue": null,
+      "issue": 2,
       "milestone": "0.2.0",
       "status": "planned",
       "operations": [
@@ -65,7 +65,7 @@
     },
     {
       "name": "rotate",
-      "issue": null,
+      "issue": 2,
       "milestone": "0.2.0",
       "status": "planned",
       "operations": [
@@ -78,7 +78,7 @@
     },
     {
       "name": "inpaint",
-      "issue": null,
+      "issue": 2,
       "milestone": "0.2.0",
       "status": "planned",
       "operations": [
@@ -91,7 +91,7 @@
     },
     {
       "name": "skeleton estimate",
-      "issue": null,
+      "issue": 2,
       "milestone": "0.2.0",
       "status": "planned",
       "operations": [
@@ -104,7 +104,7 @@
     },
     {
       "name": "balance get",
-      "issue": null,
+      "issue": 2,
       "milestone": "0.2.0",
       "status": "planned",
       "operations": [
@@ -117,7 +117,7 @@
     },
     {
       "name": "job get",
-      "issue": null,
+      "issue": 3,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -130,7 +130,7 @@
     },
     {
       "name": "job cancel",
-      "issue": null,
+      "issue": 3,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -143,7 +143,7 @@
     },
     {
       "name": "upload",
-      "issue": null,
+      "issue": 3,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -161,7 +161,7 @@
     },
     {
       "name": "create pixen",
-      "issue": null,
+      "issue": 4,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -174,7 +174,7 @@
     },
     {
       "name": "create pro flash",
-      "issue": null,
+      "issue": 4,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -187,7 +187,7 @@
     },
     {
       "name": "generate pro",
-      "issue": null,
+      "issue": 4,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -200,7 +200,7 @@
     },
     {
       "name": "generate style",
-      "issue": null,
+      "issue": 4,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -213,7 +213,7 @@
     },
     {
       "name": "generate background",
-      "issue": null,
+      "issue": 4,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -226,7 +226,7 @@
     },
     {
       "name": "pro flash capabilities",
-      "issue": null,
+      "issue": 4,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -239,7 +239,7 @@
     },
     {
       "name": "pro flash cost",
-      "issue": null,
+      "issue": 4,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -252,7 +252,7 @@
     },
     {
       "name": "image to pixelart",
-      "issue": null,
+      "issue": 4,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -265,7 +265,7 @@
     },
     {
       "name": "image to pixelart pro",
-      "issue": null,
+      "issue": 4,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -278,7 +278,7 @@
     },
     {
       "name": "image to pixelart pro flash",
-      "issue": null,
+      "issue": 4,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -291,7 +291,7 @@
     },
     {
       "name": "animate text v3",
-      "issue": null,
+      "issue": 5,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -304,7 +304,7 @@
     },
     {
       "name": "animate text pro",
-      "issue": null,
+      "issue": 5,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -317,7 +317,7 @@
     },
     {
       "name": "animate pixminimax",
-      "issue": null,
+      "issue": 5,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -330,7 +330,7 @@
     },
     {
       "name": "animation edit",
-      "issue": null,
+      "issue": 5,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -343,7 +343,7 @@
     },
     {
       "name": "animation interpolate",
-      "issue": null,
+      "issue": 5,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -356,7 +356,7 @@
     },
     {
       "name": "transfer outfit",
-      "issue": null,
+      "issue": 5,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -369,7 +369,7 @@
     },
     {
       "name": "skeleton estimate custom",
-      "issue": null,
+      "issue": 6,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -382,7 +382,7 @@
     },
     {
       "name": "animate skeleton v3",
-      "issue": null,
+      "issue": 6,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -395,7 +395,7 @@
     },
     {
       "name": "rotate 8",
-      "issue": null,
+      "issue": 6,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -408,7 +408,7 @@
     },
     {
       "name": "rotate 8 pro",
-      "issue": null,
+      "issue": 6,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -421,7 +421,7 @@
     },
     {
       "name": "create character",
-      "issue": null,
+      "issue": 7,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -434,7 +434,7 @@
     },
     {
       "name": "create character pro",
-      "issue": null,
+      "issue": 7,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -447,7 +447,7 @@
     },
     {
       "name": "create character pro flash",
-      "issue": null,
+      "issue": 7,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -460,7 +460,7 @@
     },
     {
       "name": "create character 4 directions",
-      "issue": null,
+      "issue": 7,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -473,7 +473,7 @@
     },
     {
       "name": "character state create",
-      "issue": null,
+      "issue": 7,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -486,7 +486,7 @@
     },
     {
       "name": "character animate",
-      "issue": null,
+      "issue": 7,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -499,7 +499,7 @@
     },
     {
       "name": "character animation create",
-      "issue": null,
+      "issue": 7,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -512,7 +512,7 @@
     },
     {
       "name": "create object",
-      "issue": null,
+      "issue": 7,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -525,7 +525,7 @@
     },
     {
       "name": "create object 8 directions",
-      "issue": null,
+      "issue": 7,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -538,7 +538,7 @@
     },
     {
       "name": "create object pro flash",
-      "issue": null,
+      "issue": 7,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -551,7 +551,7 @@
     },
     {
       "name": "edit image",
-      "issue": null,
+      "issue": 8,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -564,7 +564,7 @@
     },
     {
       "name": "edit pixen",
-      "issue": null,
+      "issue": 8,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -577,7 +577,7 @@
     },
     {
       "name": "edit pro flash",
-      "issue": null,
+      "issue": 8,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -590,7 +590,7 @@
     },
     {
       "name": "edit images pro",
-      "issue": null,
+      "issue": 8,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -603,7 +603,7 @@
     },
     {
       "name": "asset save",
-      "issue": null,
+      "issue": 8,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -616,7 +616,7 @@
     },
     {
       "name": "inpaint pro",
-      "issue": null,
+      "issue": 8,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -629,7 +629,7 @@
     },
     {
       "name": "inpaint pro flash",
-      "issue": null,
+      "issue": 8,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -642,7 +642,7 @@
     },
     {
       "name": "unzoom",
-      "issue": null,
+      "issue": 9,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -655,7 +655,7 @@
     },
     {
       "name": "correct pixelart",
-      "issue": null,
+      "issue": 9,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -668,7 +668,7 @@
     },
     {
       "name": "reduce colors",
-      "issue": null,
+      "issue": 9,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -681,7 +681,7 @@
     },
     {
       "name": "remove background",
-      "issue": null,
+      "issue": 9,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -694,7 +694,7 @@
     },
     {
       "name": "resize",
-      "issue": null,
+      "issue": 9,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -707,7 +707,7 @@
     },
     {
       "name": "normal map",
-      "issue": null,
+      "issue": 9,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -720,7 +720,7 @@
     },
     {
       "name": "image to text",
-      "issue": null,
+      "issue": 9,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -733,7 +733,7 @@
     },
     {
       "name": "enhance animation prompt",
-      "issue": null,
+      "issue": 9,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -746,7 +746,7 @@
     },
     {
       "name": "enhance character prompt",
-      "issue": null,
+      "issue": 9,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -759,7 +759,7 @@
     },
     {
       "name": "enhance pixen prompt",
-      "issue": null,
+      "issue": 9,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -772,7 +772,7 @@
     },
     {
       "name": "vfx create",
-      "issue": null,
+      "issue": 9,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -785,7 +785,7 @@
     },
     {
       "name": "vfx list",
-      "issue": null,
+      "issue": 9,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -798,7 +798,7 @@
     },
     {
       "name": "vfx delete",
-      "issue": null,
+      "issue": 9,
       "milestone": "0.3.0",
       "status": "planned",
       "operations": [
@@ -811,7 +811,7 @@
     },
     {
       "name": "character list",
-      "issue": null,
+      "issue": 10,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -824,7 +824,7 @@
     },
     {
       "name": "character get",
-      "issue": null,
+      "issue": 10,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -837,7 +837,7 @@
     },
     {
       "name": "character rename",
-      "issue": null,
+      "issue": 10,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -850,7 +850,7 @@
     },
     {
       "name": "character tags set",
-      "issue": null,
+      "issue": 10,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -863,7 +863,7 @@
     },
     {
       "name": "character delete",
-      "issue": null,
+      "issue": 10,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -876,7 +876,7 @@
     },
     {
       "name": "character duplicate",
-      "issue": null,
+      "issue": 10,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -889,7 +889,7 @@
     },
     {
       "name": "character ungroup",
-      "issue": null,
+      "issue": 10,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -902,7 +902,7 @@
     },
     {
       "name": "character canvas set",
-      "issue": null,
+      "issue": 10,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -915,7 +915,7 @@
     },
     {
       "name": "character export zip",
-      "issue": null,
+      "issue": 10,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -928,7 +928,7 @@
     },
     {
       "name": "character export spritesheet",
-      "issue": null,
+      "issue": 10,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -941,7 +941,7 @@
     },
     {
       "name": "character export gif",
-      "issue": null,
+      "issue": 10,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -954,7 +954,7 @@
     },
     {
       "name": "character export aseprite",
-      "issue": null,
+      "issue": 10,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -967,7 +967,7 @@
     },
     {
       "name": "character animation delete",
-      "issue": null,
+      "issue": 11,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -980,7 +980,7 @@
     },
     {
       "name": "character animation delete group",
-      "issue": null,
+      "issue": 11,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -993,7 +993,7 @@
     },
     {
       "name": "character animation rename",
-      "issue": null,
+      "issue": 11,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1006,7 +1006,7 @@
     },
     {
       "name": "character animation delete direction",
-      "issue": null,
+      "issue": 11,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1019,7 +1019,7 @@
     },
     {
       "name": "character animation mirror",
-      "issue": null,
+      "issue": 11,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1032,7 +1032,7 @@
     },
     {
       "name": "character equipment get",
-      "issue": null,
+      "issue": 11,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1045,7 +1045,7 @@
     },
     {
       "name": "character equipment export",
-      "issue": null,
+      "issue": 11,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1058,7 +1058,7 @@
     },
     {
       "name": "equipment item create",
-      "issue": null,
+      "issue": 11,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1071,7 +1071,7 @@
     },
     {
       "name": "equipment item rename",
-      "issue": null,
+      "issue": 11,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1084,7 +1084,7 @@
     },
     {
       "name": "equipment item delete",
-      "issue": null,
+      "issue": 11,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1097,7 +1097,7 @@
     },
     {
       "name": "equipment item recolour",
-      "issue": null,
+      "issue": 11,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1110,7 +1110,7 @@
     },
     {
       "name": "equipment item wear",
-      "issue": null,
+      "issue": 11,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1123,7 +1123,7 @@
     },
     {
       "name": "equipment wear on animation",
-      "issue": null,
+      "issue": 11,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1136,7 +1136,7 @@
     },
     {
       "name": "equipment fit hair",
-      "issue": null,
+      "issue": 11,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1149,7 +1149,7 @@
     },
     {
       "name": "equipment take apart",
-      "issue": null,
+      "issue": 11,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1162,7 +1162,7 @@
     },
     {
       "name": "character portrait set",
-      "issue": null,
+      "issue": 12,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1175,7 +1175,7 @@
     },
     {
       "name": "character portrait delete",
-      "issue": null,
+      "issue": 12,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1188,7 +1188,7 @@
     },
     {
       "name": "character vocal delete",
-      "issue": null,
+      "issue": 12,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1201,7 +1201,7 @@
     },
     {
       "name": "lip sync",
-      "issue": null,
+      "issue": 12,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1214,7 +1214,7 @@
     },
     {
       "name": "talking gif",
-      "issue": null,
+      "issue": 12,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1227,7 +1227,7 @@
     },
     {
       "name": "vocal animation create",
-      "issue": null,
+      "issue": 12,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1240,7 +1240,7 @@
     },
     {
       "name": "vocal animation get",
-      "issue": null,
+      "issue": 12,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1253,7 +1253,7 @@
     },
     {
       "name": "portrait character create",
-      "issue": null,
+      "issue": 12,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1266,7 +1266,7 @@
     },
     {
       "name": "portrait character get",
-      "issue": null,
+      "issue": 12,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1279,7 +1279,7 @@
     },
     {
       "name": "font generate",
-      "issue": null,
+      "issue": 12,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1292,7 +1292,7 @@
     },
     {
       "name": "font get",
-      "issue": null,
+      "issue": 12,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1305,7 +1305,7 @@
     },
     {
       "name": "object import",
-      "issue": null,
+      "issue": 13,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1318,7 +1318,7 @@
     },
     {
       "name": "object animation create",
-      "issue": null,
+      "issue": 13,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1331,7 +1331,7 @@
     },
     {
       "name": "object state create",
-      "issue": null,
+      "issue": 13,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1344,7 +1344,7 @@
     },
     {
       "name": "object expand rotations",
-      "issue": null,
+      "issue": 13,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1357,7 +1357,7 @@
     },
     {
       "name": "object review dismiss",
-      "issue": null,
+      "issue": 13,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1370,7 +1370,7 @@
     },
     {
       "name": "object review select",
-      "issue": null,
+      "issue": 13,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1383,7 +1383,7 @@
     },
     {
       "name": "object list",
-      "issue": null,
+      "issue": 14,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1396,7 +1396,7 @@
     },
     {
       "name": "object get",
-      "issue": null,
+      "issue": 14,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1409,7 +1409,7 @@
     },
     {
       "name": "object rename",
-      "issue": null,
+      "issue": 14,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1422,7 +1422,7 @@
     },
     {
       "name": "object delete",
-      "issue": null,
+      "issue": 14,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1435,7 +1435,7 @@
     },
     {
       "name": "object tags set",
-      "issue": null,
+      "issue": 14,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1448,7 +1448,7 @@
     },
     {
       "name": "object duplicate",
-      "issue": null,
+      "issue": 14,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1461,7 +1461,7 @@
     },
     {
       "name": "object ungroup",
-      "issue": null,
+      "issue": 14,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1474,7 +1474,7 @@
     },
     {
       "name": "object canvas set",
-      "issue": null,
+      "issue": 14,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1487,7 +1487,7 @@
     },
     {
       "name": "object export zip",
-      "issue": null,
+      "issue": 14,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1500,7 +1500,7 @@
     },
     {
       "name": "object export spritesheet",
-      "issue": null,
+      "issue": 14,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1513,7 +1513,7 @@
     },
     {
       "name": "object export gif",
-      "issue": null,
+      "issue": 14,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1526,7 +1526,7 @@
     },
     {
       "name": "object export aseprite",
-      "issue": null,
+      "issue": 14,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1539,7 +1539,7 @@
     },
     {
       "name": "object animation delete",
-      "issue": null,
+      "issue": 14,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1552,7 +1552,7 @@
     },
     {
       "name": "object animation rename",
-      "issue": null,
+      "issue": 14,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1565,7 +1565,7 @@
     },
     {
       "name": "object animation mirror",
-      "issue": null,
+      "issue": 14,
       "milestone": "0.4.0",
       "status": "planned",
       "operations": [
@@ -1578,7 +1578,7 @@
     },
     {
       "name": "tileset create",
-      "issue": null,
+      "issue": 15,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1596,7 +1596,7 @@
     },
     {
       "name": "tileset import",
-      "issue": null,
+      "issue": 15,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1609,7 +1609,7 @@
     },
     {
       "name": "tileset list",
-      "issue": null,
+      "issue": 15,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1622,7 +1622,7 @@
     },
     {
       "name": "tileset get",
-      "issue": null,
+      "issue": 15,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1635,7 +1635,7 @@
     },
     {
       "name": "tileset rename",
-      "issue": null,
+      "issue": 15,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1648,7 +1648,7 @@
     },
     {
       "name": "tileset shape set",
-      "issue": null,
+      "issue": 15,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1661,7 +1661,7 @@
     },
     {
       "name": "tileset delete",
-      "issue": null,
+      "issue": 15,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1674,7 +1674,7 @@
     },
     {
       "name": "tileset sidescroller create",
-      "issue": null,
+      "issue": 15,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1692,7 +1692,7 @@
     },
     {
       "name": "tileset sidescroller list",
-      "issue": null,
+      "issue": 15,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1705,7 +1705,7 @@
     },
     {
       "name": "tileset sidescroller get",
-      "issue": null,
+      "issue": 15,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1718,7 +1718,7 @@
     },
     {
       "name": "tileset sidescroller delete",
-      "issue": null,
+      "issue": 15,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1731,7 +1731,7 @@
     },
     {
       "name": "tiles create",
-      "issue": null,
+      "issue": 16,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1744,7 +1744,7 @@
     },
     {
       "name": "isometric tile create",
-      "issue": null,
+      "issue": 16,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1757,7 +1757,7 @@
     },
     {
       "name": "texture create",
-      "issue": null,
+      "issue": 16,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1770,7 +1770,7 @@
     },
     {
       "name": "tiles list",
-      "issue": null,
+      "issue": 16,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1783,7 +1783,7 @@
     },
     {
       "name": "tiles get",
-      "issue": null,
+      "issue": 16,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1796,7 +1796,7 @@
     },
     {
       "name": "tiles import",
-      "issue": null,
+      "issue": 16,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1809,7 +1809,7 @@
     },
     {
       "name": "tiles delete",
-      "issue": null,
+      "issue": 16,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1822,7 +1822,7 @@
     },
     {
       "name": "isometric tile list",
-      "issue": null,
+      "issue": 16,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1835,7 +1835,7 @@
     },
     {
       "name": "isometric tile get",
-      "issue": null,
+      "issue": 16,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1848,7 +1848,7 @@
     },
     {
       "name": "isometric tile delete",
-      "issue": null,
+      "issue": 16,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1861,7 +1861,7 @@
     },
     {
       "name": "room create",
-      "issue": null,
+      "issue": 17,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1874,7 +1874,7 @@
     },
     {
       "name": "room list",
-      "issue": null,
+      "issue": 17,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1887,7 +1887,7 @@
     },
     {
       "name": "room get",
-      "issue": null,
+      "issue": 17,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1900,7 +1900,7 @@
     },
     {
       "name": "room delete",
-      "issue": null,
+      "issue": 17,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1913,7 +1913,7 @@
     },
     {
       "name": "room furniture to objects",
-      "issue": null,
+      "issue": 17,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1926,7 +1926,7 @@
     },
     {
       "name": "room furniture cut out",
-      "issue": null,
+      "issue": 17,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1939,7 +1939,7 @@
     },
     {
       "name": "room export kit",
-      "issue": null,
+      "issue": 17,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1952,7 +1952,7 @@
     },
     {
       "name": "room export pack",
-      "issue": null,
+      "issue": 17,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1965,7 +1965,7 @@
     },
     {
       "name": "map object create",
-      "issue": null,
+      "issue": 17,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1978,7 +1978,7 @@
     },
     {
       "name": "map object get",
-      "issue": null,
+      "issue": 17,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -1991,7 +1991,7 @@
     },
     {
       "name": "parallax create",
-      "issue": null,
+      "issue": 17,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -2004,7 +2004,7 @@
     },
     {
       "name": "parallax list",
-      "issue": null,
+      "issue": 17,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -2017,7 +2017,7 @@
     },
     {
       "name": "parallax get",
-      "issue": null,
+      "issue": 17,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -2030,7 +2030,7 @@
     },
     {
       "name": "parallax delete",
-      "issue": null,
+      "issue": 17,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -2043,7 +2043,7 @@
     },
     {
       "name": "ui asset create",
-      "issue": null,
+      "issue": 18,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -2056,7 +2056,7 @@
     },
     {
       "name": "ui generate",
-      "issue": null,
+      "issue": 18,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -2069,7 +2069,7 @@
     },
     {
       "name": "ui states create",
-      "issue": null,
+      "issue": 18,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -2082,7 +2082,7 @@
     },
     {
       "name": "ui list",
-      "issue": null,
+      "issue": 18,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -2095,7 +2095,7 @@
     },
     {
       "name": "ui asset get",
-      "issue": null,
+      "issue": 18,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -2108,7 +2108,7 @@
     },
     {
       "name": "ui asset update",
-      "issue": null,
+      "issue": 18,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -2121,7 +2121,7 @@
     },
     {
       "name": "ui asset split",
-      "issue": null,
+      "issue": 18,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -2134,7 +2134,7 @@
     },
     {
       "name": "ui asset export",
-      "issue": null,
+      "issue": 18,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -2147,7 +2147,7 @@
     },
     {
       "name": "ui asset delete",
-      "issue": null,
+      "issue": 18,
       "milestone": "0.5.0",
       "status": "planned",
       "operations": [
@@ -2160,7 +2160,7 @@
     },
     {
       "name": "music list",
-      "issue": null,
+      "issue": 19,
       "milestone": "0.6.0",
       "status": "planned",
       "operations": [
@@ -2173,7 +2173,7 @@
     },
     {
       "name": "music create",
-      "issue": null,
+      "issue": 19,
       "milestone": "0.6.0",
       "status": "planned",
       "operations": [
@@ -2186,7 +2186,7 @@
     },
     {
       "name": "music style improve",
-      "issue": null,
+      "issue": 19,
       "milestone": "0.6.0",
       "status": "planned",
       "operations": [
@@ -2199,7 +2199,7 @@
     },
     {
       "name": "music lyrics write",
-      "issue": null,
+      "issue": 19,
       "milestone": "0.6.0",
       "status": "planned",
       "operations": [
@@ -2212,7 +2212,7 @@
     },
     {
       "name": "music get",
-      "issue": null,
+      "issue": 19,
       "milestone": "0.6.0",
       "status": "planned",
       "operations": [
@@ -2225,7 +2225,7 @@
     },
     {
       "name": "music rename",
-      "issue": null,
+      "issue": 19,
       "milestone": "0.6.0",
       "status": "planned",
       "operations": [
@@ -2238,7 +2238,7 @@
     },
     {
       "name": "music loop",
-      "issue": null,
+      "issue": 19,
       "milestone": "0.6.0",
       "status": "planned",
       "operations": [
@@ -2251,7 +2251,7 @@
     },
     {
       "name": "music delete",
-      "issue": null,
+      "issue": 19,
       "milestone": "0.6.0",
       "status": "planned",
       "operations": [
@@ -2264,7 +2264,7 @@
     },
     {
       "name": "sfx list",
-      "issue": null,
+      "issue": 19,
       "milestone": "0.6.0",
       "status": "planned",
       "operations": [
@@ -2277,7 +2277,7 @@
     },
     {
       "name": "sfx create",
-      "issue": null,
+      "issue": 19,
       "milestone": "0.6.0",
       "status": "planned",
       "operations": [
@@ -2290,7 +2290,7 @@
     },
     {
       "name": "sfx get",
-      "issue": null,
+      "issue": 19,
       "milestone": "0.6.0",
       "status": "planned",
       "operations": [
@@ -2303,7 +2303,7 @@
     },
     {
       "name": "sfx rename",
-      "issue": null,
+      "issue": 19,
       "milestone": "0.6.0",
       "status": "planned",
       "operations": [
@@ -2316,7 +2316,7 @@
     },
     {
       "name": "sfx delete",
-      "issue": null,
+      "issue": 19,
       "milestone": "0.6.0",
       "status": "planned",
       "operations": [
