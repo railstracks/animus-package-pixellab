@@ -1,4 +1,4 @@
--- rotate: turn a character between views/directions (POST /v1/rotate)
+-- rotate: turn a character between views/directions (POST /v2/rotate)
 function run(ctx)
   local pkg = ctx.package
   if not shared.require_auth(pkg) then

@@ -1,4 +1,4 @@
--- generate bitforge: style-transfer generation (POST /v1/generate-image-bitforge)
+-- generate bitforge: style-transfer generation (POST /v2/create-image-bitforge)
 function run(ctx)
   local pkg = ctx.package
   if not shared.require_auth(pkg) then
@@ -108,7 +108,7 @@ function run(ctx)
   if kp ~= nil then body.skeleton_keypoints = kp end
   if seed ~= nil then body.seed = seed end
 
-  local r = shared.post(ctx, pkg, "/generate-image-bitforge", body, shared.slow_timeout_s(pkg))
+  local r = shared.post(ctx, pkg, "/create-image-bitforge", body, shared.slow_timeout_s(pkg))
   if not r.ok then
     return {success = false, error = r.error, http_status = r.http_status}
   end

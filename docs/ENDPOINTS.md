@@ -1,6 +1,6 @@
 # Endpoint reference
 
-Param mapping from package commands to the PixelLab API (`/v1`, Bearer auth).
+Param mapping from package commands to the PixelLab API (`/v2`, Bearer auth).
 Types are the manifest/tool-schema types; the API's JSON types are what the
 scripts emit. Sizes are validated client-side — see the constraints column.
 
@@ -26,7 +26,7 @@ Shared conventions:
   output filenames.
 - **`filename`**: optional output name (sanitized; overwrites existing).
 
-## generate pixflux — POST /v1/generate-image-pixflux
+## generate pixflux — POST /v2/create-image-pixflux
 
 | param | type | req | notes |
 |---|---|---|---|
@@ -37,11 +37,12 @@ Shared conventions:
 | `view` / `direction` | string enum | | weakly guiding |
 | `isometric` | boolean | | |
 | `no_background` | boolean | | transparent background |
+| `background_removal_task` | string enum | | `remove_simple_background` (faster) / `remove_complex_background` (complex edges); v2 only, optional — absent means the field is not sent |
 | `init_image` | path | | + `init_image_strength` |
 | `color_image` | path | | forced palette |
 | `seed` / `filename` | integer / string | | |
 
-## generate bitforge — POST /v1/generate-image-bitforge
+## generate bitforge — POST /v2/create-image-bitforge
 
 | param | type | req | notes |
 |---|---|---|---|
@@ -61,7 +62,7 @@ Shared conventions:
 | `skeleton_keypoints` | string (JSON) | | frames of `{x,y,label,z_index?}`; non-16/32/64 sizes degrade quality (API warning) |
 | `seed` / `filename` | | | |
 
-## animate skeleton — POST /v1/animate-with-skeleton
+## animate skeleton — POST /v2/animate-with-skeleton
 
 | param | type | req | notes |
 |---|---|---|---|
@@ -81,7 +82,7 @@ Returns 4 frames for distinct poses (identical input frames can yield
 fewer — the package writes however many images arrive). Longer animations:
 re-run with the next 3-pose window, feeding prior frames via `init_images`.
 
-## animate text — POST /v1/animate-with-text
+## animate text — POST /v2/animate-with-text
 
 | param | type | req | notes |
 |---|---|---|---|
@@ -100,7 +101,7 @@ re-run with the next 3-pose window, feeding prior frames via `init_images`.
 | `color_image` | path | | |
 | `seed` / `filename` | | | output names carry `_a<start_frame_index>` |
 
-## rotate — POST /v1/rotate
+## rotate — POST /v2/rotate
 
 | param | type | req | notes |
 |---|---|---|---|
@@ -117,7 +118,7 @@ re-run with the next 3-pose window, feeding prior frames via `init_images`.
 | `color_image` | path | | |
 | `seed` / `filename` | | | |
 
-## inpaint — POST /v1/inpaint
+## inpaint — POST /v2/inpaint
 
 | param | type | req | notes |
 |---|---|---|---|
@@ -133,7 +134,7 @@ re-run with the next 3-pose window, feeding prior frames via `init_images`.
 | `color_image` | path | | |
 | `seed` / `filename` | | | |
 
-## skeleton estimate — POST /v1/estimate-skeleton
+## skeleton estimate — POST /v2/estimate-skeleton
 
 | param | type | req | notes |
 |---|---|---|---|
@@ -143,9 +144,12 @@ Returns `data.keypoints` — an array of `{x, y, label, z_index}` (18 labels:
 NOSE, NECK, shoulders/elbows/arms, hips/knees/legs, eyes, ears). No file
 output. Feed the (edited) frames to `animate skeleton`.
 
-## balance get — GET /v1/balance
+## balance get — GET /v2/balance
 
-No parameters. Returns `data.balance_usd`.
+No parameters. Returns `data.balance_usd` (USD credits) plus the full v2 blocks:
+`data.credits` (`{type, usd}`) and `data.subscription` (`{type, plan, status,
+generations, total}`). A 200 response without `credits` is an error
+("unexpected balance response"), never `balance_usd = nil`.
 
 ## Error mapping
 

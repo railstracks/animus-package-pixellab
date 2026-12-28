@@ -27,7 +27,7 @@
     "base_url": {
       "type": "string",
       "default": "https://api.pixellab.ai",
-      "description": "API base URL (a trailing /v1 is tolerated and stripped)"
+      "description": "API base URL (https://api.pixellab.ai, no version suffix: script commands strip a trailing /v1, /v2 or slash, declared-request commands use the value as typed)"
     },
     "timeout_s": {
       "type": "integer",
@@ -39,7 +39,7 @@
     {
       "name": "generate pixflux",
       "kind": "action",
-      "description": "Text-to-image generation (Pixflux model). Width/height 16-400 each, area between 32x32 and 400x400 (e.g. 64x64, 128x96). Optional style enums (outline, shading, detail, view, direction) are weakly guiding; init_image/color_image are filespace paths; seed for reproducibility. Output: one PNG file (flat name: pixflux-<timestamp>_s<seed>.png, or your filename).",
+      "description": "Text-to-image generation (Pixflux model). Width/height 16-400 each, area between 32x32 and 400x400 (e.g. 64x64, 128x96). Optional style enums (outline, shading, detail, view, direction) are weakly guiding; init_image/color_image are filespace paths; seed for reproducibility. Output: one PNG file (flat name: pixflux-<timestamp>_s<seed>.png, or your filename). Optional background_removal_task (remove_simple_background / remove_complex_background) controls background-removal complexity on v2.",
       "parameters": {
         "description": {
           "type": "string",
@@ -104,6 +104,11 @@
         "filename": {
           "type": "string",
           "required": false
+        },
+        "background_removal_task": {
+          "type": "string",
+          "required": false,
+          "description": "Background removal complexity: remove_simple_background (faster) or remove_complex_background (handles complex edges better). Optional; absent means the field is not sent."
         }
       },
       "script_file": "scripts/generate_pixflux.lua"
@@ -219,7 +224,7 @@
     {
       "name": "animate skeleton",
       "kind": "action",
-      "description": "Generate 4-frame animation windows from skeleton poses (Animate with skeleton). Width and height each from 16/32/64/128/256. skeleton_keypoints: JSON array of EXACTLY 3 frames of keypoints (as returned by 'skeleton estimate') \u2014 the model is a 3-frame window; pass consecutive pose frames. reference_image is the character on a transparent background (filespace path). Output: 4 PNG files (flat names <base>_f1..f4).",
+      "description": "Generate 4-frame animation windows from skeleton poses (Animate with skeleton). Width and height each from 16/32/64/128/256. skeleton_keypoints: JSON array of EXACTLY 3 frames of keypoints (as returned by 'skeleton estimate') \u2014 the model is a 3-frame window; pass consecutive pose frames. reference_image is the character on a transparent background (filespace path). Output: 4 PNG files (flat names <base>_f1..f4). Upstream note (v2): animate-with-skeleton is the older three-frame engine; the v3 engine draws every frame from one reference image along one skeleton per frame.",
       "parameters": {
         "width": {
           "type": "integer",

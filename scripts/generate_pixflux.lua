@@ -1,4 +1,4 @@
--- generate pixflux: text-to-image (POST /v1/generate-image-pixflux)
+-- generate pixflux: text-to-image (POST /v2/create-image-pixflux)
 function run(ctx)
   local pkg = ctx.package
   if not shared.require_auth(pkg) then
@@ -48,6 +48,11 @@ function run(ctx)
   if a.direction ~= nil and a.direction ~= "" then body.direction = a.direction end
   if shared.bool_arg(a, "isometric") then body.isometric = true end
   if shared.bool_arg(a, "no_background") then body.no_background = true end
+  if a.background_removal_task ~= nil and a.background_removal_task ~= "" then
+    err = shared.check_enum(a.background_removal_task, shared.BACKGROUND_REMOVAL_TASKS, "background_removal_task")
+    if err then return {success = false, error = err} end
+    body.background_removal_task = tostring(a.background_removal_task)
+  end
 
   if a.init_image ~= nil and a.init_image ~= "" then
     local img, ierr = shared.read_image(ctx, a.init_image, "init_image")
@@ -62,7 +67,7 @@ function run(ctx)
   end
   if seed ~= nil then body.seed = seed end
 
-  local r = shared.post(ctx, pkg, "/generate-image-pixflux", body, shared.slow_timeout_s(pkg))
+  local r = shared.post(ctx, pkg, "/create-image-pixflux", body, shared.slow_timeout_s(pkg))
   if not r.ok then
     return {success = false, error = r.error, http_status = r.http_status}
   end

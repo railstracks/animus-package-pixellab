@@ -1,6 +1,6 @@
 -- pixellab / shared helpers (inlined at build time — the sandbox has no require)
 --
--- PixelLab API: https://api.pixellab.ai/v1 (FastAPI; OpenAPI at /v1/openapi.json)
+-- PixelLab API: https://api.pixellab.ai/v2 (FastAPI; OpenAPI at /v2/openapi.json)
 -- Auth: single Bearer token (state.api_token, secret).
 --
 -- Image flow: inputs are filespace paths read via ctx.fs.read + b64.encode;
@@ -28,8 +28,8 @@ function shared.headers(pkg)
   }
 end
 
--- Normalize a configured base URL. Paths carry their own /v1 segment, so a
--- base ending in a version doubles it (".../v1/v1/..."). Strip one trailing
+-- Normalize a configured base URL. Paths carry their own /v2 segment, so a
+-- base ending in a version doubles it (".../v2/v2/..."). Strip one trailing
 -- version segment and any trailing slashes; everything else passes through.
 function shared.normalize_base(u)
   u = string.gsub(tostring(u), "/+$", "")
@@ -89,6 +89,7 @@ shared.SHADINGS = {
   "detailed shading", "highly detailed shading"
 }
 shared.DETAILS = { "low detail", "medium detail", "highly detailed" }
+shared.BACKGROUND_REMOVAL_TASKS = { "remove_simple_background", "remove_complex_background" }
 
 local function member(set, v)
   for _, s in ipairs(set) do if s == v then return true end end
@@ -293,7 +294,7 @@ end
 -- HTTP + error mapping
 -- ---------------------------------------------------------------------------
 
--- POST <base>/v1<path> with a JSON body. Returns {ok=true, json=...} or
+-- POST <base>/v2<path> with a JSON body. Returns {ok=true, json=...} or
 -- {ok=false, error=...} with status-mapped, action-friendly messages.
 -- Per-call timeout (kernel #118/#119 path: opts.timeout_s, clamped 1-300s server-side).
 -- Generation/animation routinely runs 20-90s+ on 200x200 assets; the kernel default
@@ -311,7 +312,7 @@ function shared.post(ctx, pkg, path, body, timeout_s)
     body = json.encode(body)
   }
   if timeout_s then opts.timeout_s = timeout_s end
-  local r = ctx.http.post(shared.base_url(pkg) .. "/v1" .. path, opts)
+  local r = ctx.http.post(shared.base_url(pkg) .. "/v2" .. path, opts)
   return shared.interpret(r)
 end
 
@@ -320,7 +321,7 @@ function shared.get(ctx, pkg, path, timeout_s)
     headers = shared.headers(pkg)
   }
   if timeout_s then opts.timeout_s = timeout_s end
-  local r = ctx.http.get(shared.base_url(pkg) .. "/v1" .. path, opts)
+  local r = ctx.http.get(shared.base_url(pkg) .. "/v2" .. path, opts)
   return shared.interpret(r)
 end
 

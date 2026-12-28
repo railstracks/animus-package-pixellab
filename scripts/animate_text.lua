@@ -1,4 +1,4 @@
--- animate text: text-guided 64x64 animation (POST /v1/animate-with-text)
+-- animate text: text-guided 64x64 animation (POST /v2/animate-with-text)
 function run(ctx)
   local pkg = ctx.package
   if not shared.require_auth(pkg) then

@@ -151,13 +151,25 @@ check("pixflux file written", file_exists("hero.png"))
 check("pixflux content roundtrip", file_content("hero.png") == "PNG1")
 check("pixflux files array", r.files and r.files[1] and r.files[1].path == "hero.png")
 check("pixflux usage surfaced", r.meta and r.meta.usage and r.meta.usage.usd == 0.01)
-check("pixflux url", captured.url == "https://api.pixellab.ai/v1/generate-image-pixflux", captured.url)
+check("pixflux url", captured.url == "https://api.pixellab.ai/v2/create-image-pixflux", captured.url)
 check("pixflux bearer", captured.headers["Authorization"] == "Bearer T0K")
 check("pixflux body has description", captured.body:find('"description":"cute dragon"', 1, true) ~= nil, captured.body)
 check("pixflux body image_size", captured.body:find('"image_size":{"height":64,"width":64}', 1, true) ~= nil, captured.body)
 check("pixflux body init image b64", captured.body:find('"base64":"\001PNGINITDATA"', 1, true) ~= nil, captured.body)
 check("pixflux body strength", captured.body:find('"init_image_strength":250', 1, true) ~= nil)
 check("pixflux body seed", captured.body:find('"seed":42', 1, true) ~= nil)
+
+-- background_removal_task (v2): sent when provided, omitted when absent,
+-- enum-checked client-side before any HTTP
+fixture = { status = 200, json = { usage = { type = "usd", usd = 0.01 }, image = { type = "base64", base64 = b64.encode("PNG1") } } }
+r = run(mkctx({ description = "c", width = 32, height = 32, background_removal_task = "remove_complex_background" }))
+check("pixflux background_removal_task sent", captured.body:find('"background_removal_task":"remove_complex_background"', 1, true) ~= nil, captured.body)
+r = run(mkctx({ description = "c", width = 32, height = 32 }))
+check("pixflux background_removal_task omitted", captured.body:find("background_removal_task", 1, true) == nil, captured.body)
+http_calls = 0
+r = run(mkctx({ description = "c", width = 32, height = 32, background_removal_task = "bogus_mode" }))
+check("pixflux background_removal_task enum guard", r.success == false and r.error:find("background_removal_task must be one of") ~= nil, r.error)
+check("no http on background_removal_task enum fail", http_calls == 0)
 
 -- auto name: flat, no slash
 r = run(mkctx({ description = "x", width = 32, height = 32 }))
@@ -304,16 +316,24 @@ check("estimate image required", r.success == false and r.error:find("image requ
 
 -- ---- balance -------------------------------------------------------------
 run = load_cmd("balance_get")
-fixture = { status = 200, json = { type = "usd", usd = 12.5 } }
+fixture = { status = 200, json = { credits = { type = "usd", usd = 12.5 }, subscription = { type = "generations", status = "active", plan = "Tier 2: Pixel Artisan", generations = 450, total = 2000 } } }
 r = run(mkctx({}))
 check("balance success", r.success == true, r.error)
 check("balance value", r.data.balance_usd == 12.5)
-check("balance url", captured.url == "https://api.pixellab.ai/v1/balance", captured.url)
+check("balance credits passthrough", r.data.credits and r.data.credits.usd == 12.5)
+check("balance subscription passthrough", r.data.subscription and r.data.subscription.status == "active")
+check("balance v2 url", captured.url == "https://api.pixellab.ai/v2/balance", captured.url)
 
 -- no auth -> nothing leaves
 http_calls = 0
 r = run(mkctx({}, { api_token = "" }))
 check("balance no-auth guard", r.success == false and http_calls == 0, http_calls)
+
+-- 200 without credits is an error, never balance_usd = nil
+http_calls = 0
+fixture = { status = 200, json = { something = "else" } }
+r = run(mkctx({}))
+check("balance missing credits rejected", r.success == false and r.error == "unexpected balance response", r.error)
 
 print("")
 if failures == 0 then
