@@ -31,8 +31,12 @@ os.execute("rm -rf " .. OUT .. " && mkdir -p " .. OUT)
 local TOKEN = assert(os.getenv("PIXELLAB_API_TOKEN"), "PIXELLAB_API_TOKEN not set")
 local AUTH_SHAPE = "Bearer <redacted len=" .. #TOKEN .. ">"
 
-local SRC = arg and arg[1]
-assert(SRC and io.open(SRC, "rb"), "usage: check3.lua <source PNG, 64x64-256x256>")
+local SUB = assert(arg and arg[1], "usage: check3.lua <source PNG, 64x64-256x256> [--resume <job_id>]")
+-- RESUME mode: skip probe A + probe B submit; poll the given already-running
+-- job to terminal state as probe B, then run probe C. (A crashed submit
+-- costs a job — resume keeps the re-run free of a second charge.)
+local RESUME = arg[2] == "--resume" and arg[3] or nil
+local SRC = SUB
 
 -- json encode: compact serializer (same shape as live_smoke)
 local function is_array(t)
@@ -214,6 +218,9 @@ print("auth shape: " .. AUTH_SHAPE)
 print("")
 
 -- ------------------------------------------------------------------ A: upload
+if RESUME then
+  print("--- Probe A: SKIPPED (resume — upload already landed in the crashed run) ---")
+else
 print("--- Probe A: upload (FREE) ---")
 do
   local r = run_upload(mkctx({ image = SRC }))
@@ -222,6 +229,7 @@ do
   print("  -> ref: " .. tostring(r.data.ref))
   print("  -> expires_in_days: " .. tostring(r.data.expires_in_days))
 end
+end
 print("")
 
 -- --------------------------------------------------------- B: 202 job (pro-flash)
@@ -229,6 +237,11 @@ print("--- Probe B: create-image-pro-flash 64x64 (202 job; provisional 5 generat
 local usd0, gen0 = balance()
 print(string.format("  balance before: usd=%s generations=%s", tostring(usd0), tostring(gen0)))
 
+local job_id
+if RESUME then
+  job_id = RESUME
+  print("  RESUME: submit skipped, polling already-running job " .. RESUME)
+else
 local pro_flash_body = {
   description = "a tiny red apple sprite, side view",
   image_size = { width = 64, height = 64 }
@@ -243,9 +256,10 @@ local sub = curl("POST", shared.base_url({ get_state = function() return end }) 
 print(string.format("  submit: status=%d ms=%d body=%s", sub.status,
   math.floor((os.clock() - t0) * 1000), sub.body and sub.body:sub(1, 400) or "<empty>"))
 assert(sub.status == 202, "expected 202 job receipt, got " .. tostring(sub.status))
-local job_id = sub.json and sub.json.id
-assert(job_id, "no job id in receipt: " .. tostring(sub.json))
+local job_id = sub.json and (sub.json.background_job_id or sub.json.id)
+assert(job_id, "no job id in receipt: " .. ser(sub.json or {}))
 print("  receipt id: " .. tostring(job_id) .. " status: " .. tostring(sub.json.status))
+end
 
 local outcome_b
 for i = 1, 40 do
