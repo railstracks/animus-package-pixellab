@@ -5,21 +5,21 @@ api package (manifest v1). Turns [PixelLab's](https://www.pixellab.ai/) generati
 models into agent tools: text-to-image, style transfer, two animation models,
 rotation, inpainting, and skeleton estimation.
 
-Source of truth for the API surface: the OpenAPI spec at
-`https://api.pixellab.ai/v1/openapi.json` (the docs site renders it).
+Source of truth: the PixelLab v2 OpenAPI spec at
+`https://api.pixellab.ai/v2/openapi.json` (pinned snapshot under `docs/upstream/`).
 
 ## Commands
 
 | Command | Endpoint | What it does |
 |---|---|---|
-| `generate pixflux` | POST `/v1/generate-image-pixflux` | Text → pixel art (16–400px/side) |
-| `generate bitforge` | POST `/v1/generate-image-bitforge` | Style-transfer generation (≤200×200 area) |
-| `animate skeleton` | POST `/v1/animate-with-skeleton` | 4-frame animation windows from 3 skeleton poses |
-| `animate text` | POST `/v1/animate-with-text` | Text-guided animation (64×64 only) |
-| `rotate` | POST `/v1/rotate` | Turn a character between views/directions |
-| `inpaint` | POST `/v1/inpaint` | Mask-guided editing |
-| `skeleton estimate` | POST `/v1/estimate-skeleton` | Image → 18 labeled keypoints |
-| `balance get` | GET `/v1/balance` | USD balance |
+| `generate pixflux` | POST `/v2/create-image-pixflux` | Text → pixel art (16–400px/side) |
+| `generate bitforge` | POST `/v2/create-image-bitforge` | Style-transfer generation (≤200×200 area) |
+| `animate skeleton` | POST `/v2/animate-with-skeleton` | 4-frame animation windows from 3 skeleton poses |
+| `animate text` | POST `/v2/animate-with-text` | Text-guided animation (64×64 only) |
+| `rotate` | POST `/v2/rotate` | Turn a character between views/directions |
+| `inpaint` | POST `/v2/inpaint` | Mask-guided editing |
+| `skeleton estimate` | POST `/v2/estimate-skeleton` | Image → 18 labeled keypoints |
+| `balance get` | GET `/v2/balance` | USD credits + subscription generations |
 
 Full parameter reference: [`docs/ENDPOINTS.md`](docs/ENDPOINTS.md).
 
@@ -69,7 +69,7 @@ before any HTTP call — mistakes are free.
 | key | type | secret | notes |
 |---|---|---|---|
 | `api_token` | string | ✓ | from <https://pixellab.ai/account> |
-| `base_url` | string | | default `https://api.pixellab.ai`; trailing `/v1` tolerated |
+| `base_url` | string | | default `https://api.pixellab.ai`, stored without a version suffix; script commands strip a trailing `/v1`, `/v2` or slash |
 
 Egress: `api.pixellab.ai` only (declared in the manifest, deny-by-default
 elsewhere).

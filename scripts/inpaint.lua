@@ -1,4 +1,4 @@
--- inpaint: mask-guided editing (POST /v1/inpaint)
+-- inpaint: mask-guided editing (POST /v2/inpaint)
 function run(ctx)
   local pkg = ctx.package
   if not shared.require_auth(pkg) then

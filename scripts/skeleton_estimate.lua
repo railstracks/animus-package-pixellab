@@ -1,4 +1,4 @@
--- skeleton estimate: image -> 18 labeled keypoints (POST /v1/estimate-skeleton)
+-- skeleton estimate: image -> 18 labeled keypoints (POST /v2/estimate-skeleton)
 function run(ctx)
   local pkg = ctx.package
   if not shared.require_auth(pkg) then

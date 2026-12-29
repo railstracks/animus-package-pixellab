@@ -26,15 +26,20 @@ end
 
 -- normalize_base (alpaca-proven pattern)
 check("doubled /v1 stripped", shared.normalize_base("https://api.pixellab.ai/v1"), "https://api.pixellab.ai")
+check("doubled /v2 stripped", shared.normalize_base("https://api.pixellab.ai/v2"), "https://api.pixellab.ai")
 check("trailing slash stripped", shared.normalize_base("https://api.pixellab.ai/"), "https://api.pixellab.ai")
+check("trailing slash after /v2 stripped", shared.normalize_base("https://api.pixellab.ai/v2/"), "https://api.pixellab.ai")
+check("only one version segment stripped", shared.normalize_base("https://api.pixellab.ai/v1/v2"), "https://api.pixellab.ai/v1")
 check("clean base untouched", shared.normalize_base("https://api.pixellab.ai"), "https://api.pixellab.ai")
 check("custom host untouched", shared.normalize_base("http://localhost:3000"), "http://localhost:3000")
 
 -- base_url defaulting
-local pkg_default = { get_state = function(k) return nil end }
+local pkg_default = { get_state = function(_) return nil end }
 check("base_url default", shared.base_url(pkg_default), "https://api.pixellab.ai")
-local pkg_override = { get_state = function(k) return k == "base_url" and "https://api.pixellab.ai/v1/" or "tok" end }
+local pkg_override = { get_state = function(k) return k == "base_url" and "https://api.pixellab.ai/v2/" or "tok" end }
 check("base_url override + normalize", shared.base_url(pkg_override), "https://api.pixellab.ai")
+local pkg_v1 = { get_state = function(k) return k == "base_url" and "https://api.pixellab.ai/v1" or "tok" end }
+check("base_url v1 tolerated", shared.base_url(pkg_v1), "https://api.pixellab.ai")
 
 -- require_auth
 check("auth missing", shared.require_auth({ get_state = function() return nil end }), false)

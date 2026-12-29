@@ -1,4 +1,4 @@
--- animate skeleton: 3-frame-window animation from poses (POST /v1/animate-with-skeleton)
+-- animate skeleton: 3-frame-window animation from poses (POST /v2/animate-with-skeleton)
 function run(ctx)
   local pkg = ctx.package
   if not shared.require_auth(pkg) then
