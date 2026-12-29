@@ -20,6 +20,9 @@ Source of truth: the PixelLab v2 OpenAPI spec at
 | `inpaint` | POST `/v2/inpaint` | Mask-guided editing |
 | `skeleton estimate` | POST `/v2/estimate-skeleton` | Image → 18 labeled keypoints |
 | `balance get` | GET `/v2/balance` | USD credits + subscription generations |
+| `job get` | GET `/v2/background-jobs/{job_id}` | Poll a background job; write result images when completed |
+| `job cancel` | DELETE `/v2/background-jobs/{job_id}` | Cancel a still-processing job (queue position, freeing slot) |
+| `upload` | POST `/v2/uploads` (or `/{ticket}`) | Store an image 3 days; returns the ref tools accept — free |
 
 Full parameter reference: [`docs/ENDPOINTS.md`](docs/ENDPOINTS.md).
 

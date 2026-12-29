@@ -151,6 +151,54 @@ No parameters. Returns `data.balance_usd` (USD credits) plus the full v2 blocks:
 generations, total}`). A 200 response without `credits` is an error
 ("unexpected balance response"), never `balance_usd = nil`.
 
+## job get — GET /v2/background-jobs/{job_id}
+
+| param | type | req | notes |
+|---|---|---|---|
+| `job_id` | string | ✓ | from a submit result's `data.job_id` |
+
+Returns `data.id` / `data.status` (`processing`, `completed`, `failed`),
+`data.created_at` and `data.last_response` (the job's latest payload, passed
+through; queue position and wait estimate appear there while processing).
+One call per invocation: while `processing`, `meta.note` says still running —
+call `job get <id>` again; the agent polls by calling again, the command
+never loops or sleeps. On `completed`: images in the result (where upstream
+puts them — expected under `last_response.image`/`.images`, shape not pinned
+in the spec) are written to the filespace and returned in `files`
+(auto names `job-<timestamp>.png`); none when the result carries no images.
+On `failed`: the job's error text surfaces in `meta.error` and `meta.note`.
+
+## job cancel — DELETE /v2/background-jobs/{job_id}
+
+| param | type | req | notes |
+|---|---|---|---|
+| `job_id` | string | ✓ | |
+
+Cancels a still-`processing` job: a queued job is removed and not charged; a
+job already running on GPU may still finish and be charged (the spec's own
+boundary). Concurrency slot frees immediately; a resubmit starts at the back
+of the queue. Returns `data.job_status` (`{job_id, status, message}`) with
+the spec-required fields. Already-terminal jobs answer 400/404/409 — mapped
+errors ("cancel not possible — job already completed or failed", "not found
+— wrong id or cleaned up", "job completed while the cancel was being applied
+— job get shows the result").
+
+## upload — POST /v2/uploads (or POST /v2/uploads/{ticket})
+
+| param | type | req | notes |
+|---|---|---|---|
+| `image` | path | ✓ | filespace path; PNG, JPEG or any image Pillow reads |
+| `filename` | string | | part filename (sanitized); default the image's name |
+| `ticket` | string | | MCP `get_upload_url` ticket (15-min validity) — routes to `/uploads/{ticket}`, authorised by the ticket |
+
+Free: no generation runs, nothing charged. Sends multipart/form-data via the
+kernel's `ctx.http.upload` lane (bytes read from the package files area
+kernel-side, never entering Lua — outside the 1 MB `ctx.fs.read` cap; the
+lane's own cap is 64 MiB). Returns `data.ref` — pass it wherever a tool takes
+an image URL — plus `upload_id`, `width`, `height`, `n_frames` (animations
+kept intact) and `expires_in_days`; upstream hides uploads after that many
+days and deletes them a day later.
+
 ## Error mapping
 
 Every command maps HTTP errors to actionable text: 401 → token hint,

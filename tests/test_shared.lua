@@ -145,6 +145,75 @@ do
   check("keypoints fractional z_index rounded", kpz ~= nil and kpz[1][1].z_index == -3 and kpz[1][2].z_index == 2, true)
 end
 
+-- ---------------------------------------------------------------------------
+-- #3 helpers: receipt detection
+-- ---------------------------------------------------------------------------
+
+check("receipt 202 is a receipt", shared.receipt_status({ status = 202, json = {} }), true)
+check("receipt 200+job_id", shared.receipt_status(
+  { status = 200, json = { background_job_id = "A" } }), true)
+check("receipt 200+job_ids array", shared.receipt_status(
+  { status = 200, json = { background_job_ids = { "A", "B" } } }), true)
+check("receipt 200+job_ids object", shared.receipt_status(
+  { status = 200, json = { background_job_ids = { south = "A" } } }), true)
+check("result 200 no job id -> not receipt", shared.receipt_status(
+  { status = 200, json = { image = { base64 = "x" } } }), false)
+check("result payload beats job id (image)", shared.receipt_status(
+  { status = 200, json = { background_job_id = "A", image = { base64 = "x" } } }), false)
+check("result payload beats job id (keypoints)", shared.receipt_status(
+  { status = 200, json = { background_job_id = "A", keypoints = {} } }), false)
+check("plain 200 without json -> not receipt", shared.receipt_status(
+  { status = 200, json = nil }), false)
+check("non-200 non-202 -> not receipt", shared.receipt_status(
+  { status = 404, json = {} }), false)
+
+-- job_ids
+do
+  local ids = shared.job_ids({ background_job_id = "A" })
+  check("job_ids single", ids ~= nil and #ids.ids == 1 and ids.ids[1] == "A", true)
+  check("job_ids single no directions", ids.directions and next(ids.directions) == nil, true)
+end
+do
+  local ids = shared.job_ids({ background_job_ids = { "A", "B" } })
+  check("job_ids array collect", ids ~= nil and #ids.ids == 2, true)
+end
+do
+  local ids = shared.job_ids({ background_job_ids = { south = "A", north = "B" } })
+  check("job_ids object collect", ids ~= nil and #ids.ids == 2, true)
+  check("job_ids object directions kept", ids.directions.south == "A" and ids.directions.north == "B", true)
+end
+do
+  local ids, err = shared.job_ids({ background_job_ids = { 1, 2 } })
+  check("job_ids non-string ids unusable", ids == nil and err ~= nil, true)
+end
+check("job_ids absent -> nil", shared.job_ids({ foo = 1 }), nil)
+
+-- receipt() submit result
+do
+  local r = shared.receipt({ background_job_id = "J1", status = "processing" })
+  check("receipt success shape", r.success == true and r.data.status == "submitted", true)
+  check("receipt job_id", r.data.job_id == "J1", true)
+  check("receipt poll_with", r.data.poll_with == "job get J1", true)
+  check("receipt scalar passthrough", r.data["background_job_id"] == nil and r.data.status == "submitted", true)
+end
+do
+  local r = shared.receipt({ background_job_ids = { south = "S", east = "E" } })
+  check("receipt multi direction ids", r.data.job_ids ~= nil and #r.data.job_ids == 2, true)
+  check("receipt directions map", r.data.directions ~= nil and r.data.directions.south == "S", true)
+end
+do
+  local r = shared.receipt({ background_job_ids = { "A", "B" } })
+  check("receipt array passthrough", r.data.job_ids ~= nil and #r.data.job_ids == 2, true)
+end
+do
+  local r = shared.receipt({})
+  check("receipt without ids fails", r.success == false, true)
+end
+do
+  local r = shared.receipt({ background_job_id = "J2" }, { usage = { type = "usd", usd = 0.02 } })
+  check("receipt meta passthrough", r.meta ~= nil and r.meta.usage ~= nil, true)
+end
+
 -- timeout plumbing (0.1.4): slow_timeout_s resolution + opts passthrough
 local saved_state = _G.pkg_state or {}
 do

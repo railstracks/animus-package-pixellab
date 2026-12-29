@@ -232,25 +232,30 @@ end
 -- ---------------------------------------------------------------------------
 
 -- Sanitize an agent-provided filename: strip any directory components and
--- characters outside [A-Za-z0-9._-]; force the .png extension.
-function shared.sanitize_filename(name)
+-- characters outside [A-Za-z0-9._-]; force the extension `ext` (default png,
+-- so existing image commands keep their behavior). Binary exports (zip, gif,
+-- aseprite) pass their own extension.
+function shared.sanitize_filename(name, ext)
+  local e = tostring(ext or "png")
+  local pe = e:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%1")  -- literal-safe pattern
   name = tostring(name or "")
   name = name:gsub("\\", "/")
   name = name:match("[^/]*$") or ""        -- last path component only
   name = name:gsub("[^%w%.%-_]", "_")     -- safe charset (matches kernel slug rule)
   name = name:gsub("^%.+", "")            -- no leading dots
-  if name:match("^%.*png$") then name = "" end  -- extension-only input has no stem
-  if name == "" then name = "out.png" end
-  if not name:match("%.png$") then name = name .. ".png" end
+  if name:match("^%.*" .. pe .. "$") then name = "" end  -- extension-only input has no stem
+  if name == "" then name = "out." .. e end
+  if not name:match("%." .. pe .. "$") then name = name .. "." .. e end
   return name
 end
 
 -- Resolve the output base path for a command run (flat name).
 -- filename given  -> <sanitized filename> (explicit overwrite is fine)
--- filename absent -> <prefix>-<utcstamp>_s<seed><suffix>.png (never collides)
-function shared.out_base(ctx, prefix, filename, seed, suffix)
+-- filename absent -> <prefix>-<utcstamp>_s<seed><suffix>.<ext> (never collides; ext default png)
+function shared.out_base(ctx, prefix, filename, seed, suffix, ext)
+  local e = tostring(ext or "png")
   if filename ~= nil and filename ~= "" then
-    return shared.sanitize_filename(filename)
+    return shared.sanitize_filename(filename, e)
   end
   -- Kernel os.date is hostile territory (field-tested Sept 26): only two
   -- exact formats allowed, others silently rewritten, the time arg ignored,
@@ -258,7 +263,7 @@ function shared.out_base(ctx, prefix, filename, seed, suffix)
   -- lua5.4 differs in all of these. So: format, then slug-normalize the
   -- result — whatever os.date returns, the filename stays legal.
   local stamp = os.date("!%Y-%m-%dT%H:%M:%SZ", math.floor(ctx.now / 1000)):gsub("[^%w%.%-]", "")
-  return prefix .. "-" .. stamp .. "_s" .. tostring(seed or 0) .. (suffix or "") .. ".png"
+  return prefix .. "-" .. stamp .. "_s" .. tostring(seed or 0) .. (suffix or "") .. "." .. e
 end
 
 -- Write response images (single Base64Image or array) with flat base names.
@@ -288,6 +293,182 @@ function shared.write_images(ctx, imgs, base)
     files[#files + 1] = { path = path }
   end
   return files
+end
+
+-- ---------------------------------------------------------------------------
+-- ---------------------------------------------------------------------------
+-- Async jobs (#3): receipts, job ids, submit results, poll outputs
+-- ---------------------------------------------------------------------------
+--
+-- Two submit shapes upstream (per the pinned spec):
+--   202            body = receipt (BackgroundJobResponse: usage / id / status /
+--                  created_at / last_response)
+--   200 + job id   v3-style: background_job_id (string) or background_job_ids
+--                  (array, or object keyed by direction)
+-- A 200 with a result payload stays a plain result: receipt detection must
+-- never swallow one. These keys mark a result payload (any future command
+-- whose result rides a different key extends this table — here, not locally).
+
+shared.result_keys = {
+  image = true, images = true, keypoints = true, frames = true,
+  file = true, audio = true
+}
+
+-- true when a transport result is a SUBMIT RECEIPT: a `202`, or a `200` whose
+-- body carries a job id and no result payload. The one place that decides.
+-- `r` is a shared.get/post/interpret-shaped result ({status, json}).
+function shared.receipt_status(r)
+  if r == nil or r.status == nil then return false end
+  if r.status == 202 then return true end
+  if r.status ~= 200 then return false end
+  local j = r.json
+  if type(j) ~= "table" then return false end
+  if shared.job_ids(j) == nil then return false end
+  for k in pairs(shared.result_keys) do
+    if j[k] ~= nil then return false end   -- a result payload rode along
+  end
+  return true
+end
+
+-- Collect submission job ids from a response body. Returns
+-- { ids = {...}, directions = {name = id, ...} } when the body carries job
+-- ids, else nil (+ an error string when a job-ids field is present but
+-- carried no usable id). Accepts `background_job_id` (string) and
+-- `background_job_ids` — an array, or an object keyed by direction, whose
+-- direction names are kept.
+function shared.job_ids(j)
+  if type(j) ~= "table" then return nil end
+  local out = { ids = {}, directions = {} }
+  local found = false
+  local v = j.background_job_id
+  if type(v) == "string" and v ~= "" then
+    out.ids[#out.ids + 1] = v
+    found = true
+  end
+  v = j.background_job_ids
+  if type(v) == "table" then
+    found = true
+    if v[1] ~= nil or next(v) == nil then
+      -- array shape (an empty table counts as array: unusable either way)
+      for _, id in ipairs(v) do
+        if type(id) == "string" and id ~= "" then
+          out.ids[#out.ids + 1] = id
+        end
+      end
+    else
+      -- object keyed by direction ("south" = "<id>")
+      local names = {}
+      for name in pairs(v) do names[#names + 1] = tostring(name) end
+      table.sort(names)
+      for _, name in ipairs(names) do
+        local id = v[name]
+        if type(id) == "string" and id ~= "" then
+          out.ids[#out.ids + 1] = id
+          out.directions[name] = id
+        end
+      end
+    end
+  end
+  if not found then return nil end
+  if #out.ids == 0 then
+    return nil, "background_job_ids present but carried no usable job id"
+  end
+  return out
+end
+
+-- The standard submit result for a receipt body (status "submitted"): fixed
+-- data shape, every scalar field the receipt carried (not its own live
+-- status — the poll shows it), plus the command's own meta (usage of the
+-- receipt's usage block). Returns the standard success result, or the
+-- standard failure when no job id is present.
+function shared.receipt(j, meta)
+  j = j or {}
+  local ids, jerr = shared.job_ids(j)
+  if ids == nil then
+    return { success = false, error = jerr or "no job id in submission receipt" }
+  end
+  local first = ids.ids[1]
+  local data = {
+    status = "submitted",
+    job_id = first,
+    poll_with = "job get " .. tostring(first)
+  }
+  if #ids.ids > 1 then
+    local names = {}
+    if next(ids.directions) ~= nil then
+      for name, id in pairs(ids.directions) do
+        names[#names + 1] = name .. "=" .. id
+      end
+    else
+      for _, id in ipairs(ids.ids) do names[#names + 1] = id end
+    end
+    table.sort(names)
+    data.job_ids = names
+    if next(ids.directions) ~= nil then
+      data.directions = ids.directions
+    end
+  end
+  for k, v in pairs(j) do
+    if k ~= "background_job_id" and k ~= "background_job_ids"
+       and k ~= "usage" and k ~= "status" and type(v) ~= "table" then
+      data[k] = v
+    end
+  end
+  return { success = true, data = data, meta = meta }
+end
+
+-- Where images sit in a COMPLETED job's result. Called only for
+-- status == "completed" with the job's last_response. Upstream does not pin
+-- this shape in the spec; generation results are expected under
+-- last_response.image / last_response.images (single Base64Image or array).
+-- If the live shape differs, the fix lands HERE and only here. Returns a
+-- `files` array (shared.write_images), or nil when the result has no images.
+function shared.job_files(ctx, result, prefix)
+  if type(result) ~= "table" then return nil end
+  local imgs = result.image or result.images
+  if imgs == nil then return nil end
+  return shared.write_images(ctx, imgs,
+    shared.out_base(ctx, prefix or "job", nil, nil, nil))
+end
+
+-- URL-encode one component (RFC 3986 unreserved set stays verbatim).
+function shared.encode_query_value(s)
+  return (tostring(s):gsub("[^%w%-_%.~]", function(c)
+    return string.format("%%%02X", string.byte(c))
+  end))
+end
+
+-- Append a URL-encoded, key-sorted query string to a path. Later issues use
+-- it for GET filters; deterministic output keeps replay digests stable.
+function shared.with_query(path, params)
+  if params == nil or next(params) == nil then return path end
+  local keys = {}
+  for k in pairs(params) do keys[#keys + 1] = tostring(k) end
+  table.sort(keys)
+  local parts = {}
+  for _, k in ipairs(keys) do
+    parts[#parts + 1] = shared.encode_query_value(k) .. "=" ..
+                        shared.encode_query_value(params[k])
+  end
+  return path .. "?" .. table.concat(parts, "&")
+end
+
+-- Write a byte response (zip, gif, aseprite, audio) to the filespace under
+-- the flat name `name`. Returns a `files` element ({path = ...}) or
+-- nil + error.
+function shared.write_binary(ctx, data, name)
+  if data == nil or data == "" then return nil, "no data in response" end
+  name = tostring(name or "")
+  name = name:gsub("\\", "/")
+  name = name:match("[^/]*$") or ""
+  name = name:gsub("[^%w%.%-_]", "_")
+  name = name:gsub("^%.+", "")
+  if name == "" then name = "out.bin" end
+  local ok, err = ctx.fs.write(name, data)
+  if ok == nil or ok == false then
+    return nil, "could not write " .. name .. ": " .. tostring(err)
+  end
+  return { path = name }
 end
 
 -- ---------------------------------------------------------------------------
@@ -325,15 +506,31 @@ function shared.get(ctx, pkg, path, timeout_s)
   return shared.interpret(r)
 end
 
+-- DELETE <base>/v2<path>, same contract as shared.get (the script bridge
+-- exposes get/post/put/delete/upload — no patch; see AUTHORING.md §6).
+function shared.delete(ctx, pkg, path, timeout_s)
+  local opts = {
+    headers = shared.headers(pkg)
+  }
+  if timeout_s then opts.timeout_s = timeout_s end
+  local r = ctx.http.delete(shared.base_url(pkg) .. "/v2" .. path, opts)
+  return shared.interpret(r)
+end
+
 function shared.interpret(r)
   if r == nil then return { ok = false, error = "no response from transport" } end
   if r.error ~= nil and r.error ~= "" then
     return { ok = false, error = "transport error: " .. tostring(r.error), http_status = r.status }
   end
+  if shared.receipt_status(r) then
+    -- a submit receipt, not a result and not an error (202, or a 200 whose
+    -- body carries a job id and no result payload)
+    return { ok = true, receipt = true, json = r.json, body = r.body, http_status = r.status }
+  end
   if r.status == 200 then
     return { ok = true, json = r.json, body = r.body }
   end
-  -- Error mapping (spec: 401/402/422/429/529)
+  -- Error mapping (spec: 401/402/422/429/529; job surfaces: 400/404/409)
   local why
   if r.status == 401 then
     why = "authentication failed — check api_token (https://pixellab.ai/account)"
@@ -343,6 +540,12 @@ function shared.interpret(r)
     why = "request rejected by the API (validation) — see detail"
   elseif r.status == 429 then
     why = "rate limited — wait and retry"
+  elseif r.status == 400 then
+    why = "cancel not possible — job already completed or failed; 'job get' shows the terminal state"
+  elseif r.status == 404 then
+    why = "not found — wrong id, or the job was cleaned up after completion"
+  elseif r.status == 409 then
+    why = "job completed while the cancel was being applied — 'job get' shows the result"
   elseif r.status == 529 then
     why = "PixelLab service overloaded — retry shortly"
   else
