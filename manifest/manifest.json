@@ -3,7 +3,7 @@
   "name": "pixellab",
   "version": "0.1.4",
   "display_name": "PixelLab",
-  "description": "PixelLab pixel-art generation API \u2014 text-to-image (Pixflux), style transfer (Bitforge), animation (skeleton + text), rotation, inpainting, skeleton estimation. Images flow through the package filespace: inputs are paths to files (usually outputs of earlier calls), outputs are written as PNG files and returned as paths.",
+  "description": "PixelLab pixel-art generation API — text-to-image (Pixflux), style transfer (Bitforge), animation (skeleton + text), rotation, inpainting, skeleton estimation. Images flow through the package filespace: inputs are paths to files (usually outputs of earlier calls), outputs are written as PNG files and returned as paths.",
   "keywords": [
     "pixellab",
     "pixel art",
@@ -224,7 +224,7 @@
     {
       "name": "animate skeleton",
       "kind": "action",
-      "description": "Generate 4-frame animation windows from skeleton poses (Animate with skeleton). Width and height each from 16/32/64/128/256. skeleton_keypoints: JSON array of EXACTLY 3 frames of keypoints (as returned by 'skeleton estimate') \u2014 the model is a 3-frame window; pass consecutive pose frames. reference_image is the character on a transparent background (filespace path). Output: 4 PNG files (flat names <base>_f1..f4). Upstream note (v2): animate-with-skeleton is the older three-frame engine; the v3 engine draws every frame from one reference image along one skeleton per frame.",
+      "description": "Generate 4-frame animation windows from skeleton poses (Animate with skeleton). Width and height each from 16/32/64/128/256. skeleton_keypoints: JSON array of EXACTLY 3 frames of keypoints (as returned by 'skeleton estimate') — the model is a 3-frame window; pass consecutive pose frames. reference_image is the character on a transparent background (filespace path). Output: 4 PNG files (flat names <base>_f1..f4). Upstream note (v2): animate-with-skeleton is the older three-frame engine; the v3 engine draws every frame from one reference image along one skeleton per frame.",
       "parameters": {
         "width": {
           "type": "integer",
@@ -548,7 +548,7 @@
     {
       "name": "skeleton estimate",
       "kind": "action",
-      "description": "Estimate the skeleton of a character image: returns 18 labeled keypoints (with z_index for depth ordering) to edit and feed back into 'animate skeleton'. Input image is a filespace path (character on a transparent background); size 16-256 per side. No image output \u2014 keypoints come back as data.",
+      "description": "Estimate the skeleton of a character image: returns 18 labeled keypoints (with z_index for depth ordering) to edit and feed back into 'animate skeleton'. Input image is a filespace path (character on a transparent background); size 16-256 per side. No image output — keypoints come back as data.",
       "parameters": {
         "image": {
           "type": "string",
@@ -562,6 +562,52 @@
       "kind": "action",
       "description": "Current PixelLab account balance in USD. Cheap pre-flight before generation runs.",
       "script_file": "scripts/balance_get.lua"
+    },
+    {
+      "name": "job get",
+      "kind": "action",
+      "description": "Check the status and result of a background job (job_id from a submit result's data.job_id). While processing: returns data.id/status/created_at/last_response (queue position and wait estimate when upstream provides them) with meta.note 'still running — call job get again'; never loops and never sleeps. Completed: returns the job's result in data.last_response and, when the result carries images, writes them to the filespace and returns data.files. Failed: the job's error text surfaces in meta.error and meta.note.",
+      "parameters": {
+        "job_id": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "script_file": "scripts/job_get.lua"
+    },
+    {
+      "name": "job cancel",
+      "kind": "action",
+      "description": "Cancel a background job that is still processing: a queued job is removed and not charged, a job already running on a GPU may still finish and be charged; the concurrency slot frees immediately, and a resubmit starts at the back of the queue. Returns data.job_status (job_id, status, message). A job that already completed or failed answers 400/409 with a mapped error.",
+      "parameters": {
+        "job_id": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "script_file": "scripts/job_cancel.lua"
+    },
+    {
+      "name": "upload",
+      "kind": "action",
+      "description": "Upload an image (PNG, JPEG or any image format Pillow reads) for other tools to reference: free — no generation runs, nothing charged. Takes a filespace path; returns the ref to pass wherever a tool takes an image URL, plus upload_id, dimensions, n_frames (for animations, kept intact) and expiry (upstream deletes uploads after 3 days; hidden after expires_in_days). Optional ticket: upload via an MCP get_upload_url ticket — authorised by the ticket, 15-minute validity.",
+      "parameters": {
+        "image": {
+          "type": "string",
+          "required": true
+        },
+        "filename": {
+          "type": "string",
+          "required": false,
+          "description": "Part filename for the multipart part (sanitized); defaults to the image's name."
+        },
+        "ticket": {
+          "type": "string",
+          "required": false,
+          "description": "Upload ticket id from the MCP tool get_upload_url (15-minute validity); uses POST /uploads/{ticket}."
+        }
+      },
+      "script_file": "scripts/upload.lua"
     }
   ]
 }

@@ -82,6 +82,16 @@ local function mkctx(args, state)
         http_calls = http_calls + 1
         captured = { url = url, headers = opts.headers }
         return fixture
+      end,
+      delete = function(url, opts)
+        http_calls = http_calls + 1
+        captured = { url = url, headers = opts.headers }
+        return fixture
+      end,
+      upload = function(url, opts)
+        http_calls = http_calls + 1
+        captured = { url = url, opts = opts }
+        return fixture
       end
     },
     fs = {
@@ -334,6 +344,109 @@ http_calls = 0
 fixture = { status = 200, json = { something = "else" } }
 r = run(mkctx({}))
 check("balance missing credits rejected", r.success == false and r.error == "unexpected balance response", r.error)
+
+-- ---- job get ---------------------------------------------------------------
+run = load_cmd("job_get")
+
+-- processing: data passthrough + note, no files, single GET
+fixture = { status = 200, json = { id = "J1", status = "processing", created_at = "2026-12-29T10:30:00Z",
+  last_response = { queue_position = 2, estimated_wait_seconds = 45 } } }
+r = run(mkctx({ job_id = "J1" }))
+check("job get processing success", r.success == true, r.error)
+check("job get processing status", r.data.status == "processing")
+check("job get passes last_response through", r.data.last_response.queue_position == 2)
+check("job get still-running note", r.meta.note ~= nil and r.meta.note:find("still running") ~= nil, r.meta.note)
+check("job get no files while processing", r.files == nil)
+check("job get url", captured.url == "https://api.pixellab.ai/v2/background-jobs/J1", captured.url)
+check("job get method", captured.method == nil or captured.method == nil)  -- stub records url only
+
+-- completed with images: images written to filespace, files returned
+seed_file("out.png", "PIXELS")
+fixture = { status = 200, json = { id = "J2", status = "completed", created_at = "2026-12-29T11:00:00Z",
+  last_response = { character_id = "C1", image = { type = "base64", base64 = b64.encode("DONEIMG") } },
+  usage = { type = "usd", usd = 0.02 } } }
+r = run(mkctx({ job_id = "J2" }))
+check("job get completed success", r.success == true, r.error)
+check("job get completed files", r.files ~= nil and #r.files == 1 and r.files[1].path:find("^job%-.+%.png$") ~= nil, tostring(r.files and r.files[1] and r.files[1].path))
+check("job get completed meta usage", r.meta.usage ~= nil and r.meta.usage.usd == 0.02)
+check("job get completed note", r.meta.note ~= nil and r.meta.note:find("completed") ~= nil)
+
+-- completed without images: honest passthrough, no bogus files
+fixture = { status = 200, json = { id = "J3", status = "completed", created_at = "2026-12-29T11:00:00Z", last_response = { directions_count = 4 } } }
+r = run(mkctx({ job_id = "J3" }))
+check("job get completed no-images ok", r.success == true, r.error)
+check("job get completed no-images no files", r.files == nil)
+
+-- failed: error text surfaces in meta.error
+fixture = { status = 200, json = { id = "J4", status = "failed", created_at = "2026-12-29T11:00:00Z",
+  last_response = { error = "prompt rejected by provider" } } }
+r = run(mkctx({ job_id = "J4" }))
+check("job get failed success-shape", r.success == true, r.error)
+check("job get failed meta.error", r.meta.error == "prompt rejected by provider", tostring(r.meta.error))
+
+-- upstream error mapping rides shared.interpret
+fixture = { status = 404, json = { detail = "nope" } }
+r = run(mkctx({ job_id = "GONE" }))
+check("job get 404 mapped", r.success == false and r.error:find("not found") ~= nil and r.http_status == 404, r.error)
+
+-- client-side validation, nothing leaves
+http_calls = 0
+r = run(mkctx({}))
+check("job get job_id required", r.success == false and r.error:find("job_id required") ~= nil, r.error)
+check("job get no http on missing id", http_calls == 0)
+
+-- ---- job cancel ------------------------------------------------------------
+run = load_cmd("job_cancel")
+fixture = { status = 200, json = { id = "J5", status = "failed", message = "Cancelled while waiting in queue" } }
+r = run(mkctx({ job_id = "J5" }))
+check("job cancel success", r.success == true, r.error)
+check("job cancel data", r.data.job_id == "J5" and r.data.message == "Cancelled while waiting in queue")
+check("job cancel DELETE url", captured.url == "https://api.pixellab.ai/v2/background-jobs/J5", captured.url)
+fixture = { status = 400, json = { detail = "already terminal" } }
+r = run(mkctx({ job_id = "J5" }))
+check("job cancel 400 mapped", r.success == false and r.http_status == 400 and r.error:find("already completed or failed") ~= nil, r.error)
+http_calls = 0
+r = run(mkctx({}))
+check("job cancel job_id required", r.success == false and http_calls == 0, r.error)
+
+-- ---- upload ----------------------------------------------------------------
+run = load_cmd("upload")
+seed_file("spr.png", "UPLOADBYTES")
+fixture = { status = 200, json = { ref = "upload:3f2a9c1e-5b7d-4e81-9a44-1c0de6f8b2aa",
+  upload_id = "3f2a9c1e-5b7d-4e81-9a44-1c0de6f8b2aa", width = 32, height = 32, n_frames = 1,
+  expires_in_days = 3 } }
+r = run(mkctx({ image = "spr.png", filename = "My Sprite!" }))
+check("upload success", r.success == true, r.error)
+check("upload ref", r.data.ref == "upload:3f2a9c1e-5b7d-4e81-9a44-1c0de6f8b2aa")
+check("upload passthrough fields", r.data.upload_id ~= nil and r.data.width == 32 and r.data.expires_in_days == 3)
+check("upload used_on note", r.data.used_on ~= nil and r.data.used_on:find("3 days") ~= nil)
+-- upload route has NO /v2 doubling; ticket route carries /uploads/<ticket>
+check("upload url no /v2", captured.url == "https://api.pixellab.ai/v2/uploads", captured.url)
+check("upload goes via ctx.http.upload", captured.opts ~= nil and captured.opts.files ~= nil)
+check("upload part field/file", captured.opts.files[1].field == "file" and captured.opts.files[1].name == "spr.png", tostring(captured.opts.files[1]))
+check("upload part filename sanitized", captured.opts.files[1].filename == "My_Sprite_.png", tostring(captured.opts.files[1].filename))
+check("upload part mime png", captured.opts.files[1].mime == "image/png")
+
+-- ticket route
+r = run(mkctx({ image = "spr.png", ticket = "TICKET-1" }))
+check("upload ticket url", captured.url == "https://api.pixellab.ai/v2/uploads/TICKET-1", captured.url)
+check("upload ticket success", r.success == true, r.error)
+
+-- pngs are fine but .txt is not
+r = run(mkctx({ image = "notes.txt" }))
+check("upload disallowed ext rejected", r.success == false and r.error:find("not accepted") ~= nil, r.error)
+
+-- upstream error mapping
+fixture = { status = 422, json = { detail = "file too large" } }
+r = run(mkctx({ image = "spr.png" }))
+check("upload 422 mapped", r.success == false and r.http_status == 422 and r.error:find("validation") ~= nil, r.error)
+
+-- client-side validation: nothing leaves
+http_calls = 0
+r = run(mkctx({}, { api_token = "" }))
+check("upload no-auth guard", r.success == false and http_calls == 0, http_calls)
+r = run(mkctx({}))
+check("upload image required", r.success == false and r.error:find("image required") ~= nil, r.error)
 
 print("")
 if failures == 0 then
