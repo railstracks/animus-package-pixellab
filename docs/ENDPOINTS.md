@@ -144,6 +144,142 @@ Returns `data.keypoints` — an array of `{x, y, label, z_index}` (18 labels:
 NOSE, NECK, shoulders/elbows/arms, hips/knees/legs, eyes, ears). No file
 output. Feed the (edited) frames to `animate skeleton`.
 
+## create pixen — POST /v2/create-image-pixen
+
+| param | type | req | notes |
+|---|---|---|---|
+| `description` | string | ✓ | |
+| `image_size` | string("WxH") | ✓ | 16–768 each, divisible by 4, area ≤ 512×512, square when either side is below 32 |
+| `outline` / `detail` / `view` / `direction` | enum | | `detail` API default: highly detailed |
+| `no_background` | boolean | | transparent background |
+| `background_removal_task` | string enum | | `remove_simple_background` / `remove_complex_background` |
+| `seed` | integer | | |
+| `enhance_prompt` | boolean | | upstream expands the description; `meta.enhanced` + `meta.enhance_usage` report it |
+| `filename` | string | | output name (sanitized; overwrites) |
+
+Sync: returns `files` (auto names `pixen-<stamp>.png`). Upstream's stated
+route when you want speed and sizes up to 768px.
+
+## create pro flash — POST /v2/create-image-pro-flash (job → 202)
+
+| param | type | req | notes |
+|---|---|---|---|
+| `description` | string | ✓ | 1–2000 characters |
+| `image_size` | string("WxH") | ✓ | native dimensions; checked against the canvas contract upstream |
+| `no_background` | boolean | | |
+| `style_image` + `style_image_size` | path + "WxH" | | left-box style reference (ProFlashReferenceImage: image + size) |
+| `style_options` | JSON string | | trait toggles: `color_palette` / `outline` / `detail` / `shading` |
+| `target_palette` | JSON string | | beta — `{colors: [2–256 hex], name?, max_colors? 2–64, smart?}`; validated before the call |
+| `seed` | integer | | recorded seed; the same seed does not promise the same image |
+| `project_id` | string | | uuid; attaches the result to a Pro Flash project |
+
+Cost: five image generation units **provisionally** — run `pro flash cost`
+first when the size is unusual (this command never calls the pre-flight
+itself: one HTTP call per invocation). Standard submit receipt; poll with
+`job get`.
+
+## generate pro — POST /v2/generate-image-v2 (job → 202)
+
+| param | type | req | notes |
+|---|---|---|---|
+| `description` | string | ✓ | 1–4000 characters |
+| `image_size` | string("WxH") | ✓ | 16 to the aspect-ratio max: 792 wide / 688 high |
+| `seed` / `no_background` | integer / boolean | | |
+| `reference_images` + `reference_image_size` | csv paths + "WxH" | | up to 4, subject guidance; each ref carries image + size |
+| `style_image` + `style_image_size` | path + "WxH" | | pixel size and style reference; optional `style_usage_description` (≤500) |
+| `style_options` | JSON string | | trait toggles as on `create pro flash` |
+| `target_palette` | JSON string | | beta, same shape as above (`smart` single-images-only) |
+
+Upstream's stated best-quality route.
+
+## generate style — POST /v2/generate-with-style-v2 (job → 202)
+
+| param | type | req | notes |
+|---|---|---|---|
+| `description` | string | ✓ | what to generate; 1–2000 characters |
+| `style_images` | csv paths | ✓ | 1–4 style reference images |
+| `style_image_size` | string("WxH") | ✓ | ≤512 each ("matches model") — StyleImage requires width/height |
+| `style_description` | string | | description of the style to match (≤500) |
+| `seed` / `no_background` | integer / boolean | | |
+| `target_palette` | JSON string | | beta, same shape |
+
+`image_size` was **REMOVED** upstream and is not exposed: the style images'
+dimensions drive the output size.
+
+## generate background — POST /v2/create-image-pixflux-background (job → 202)
+
+| param | type | req | notes |
+|---|---|---|---|
+| `description` | string | ✓ | |
+| `image_size` | string("WxH") | ✓ | 16–400 each |
+| `negative_description` | string | | (deprecated upstream) |
+| `text_guidance_scale` | string(number) | | 1–20 |
+| `outline` / `shading` / `detail` / `view` / `direction` | enum | | weakly guiding |
+| `isometric` / `no_background` | boolean | | |
+| `background_removal_task` | string enum | | |
+| `init_image` | path | | + `init_image_strength` (1–999) |
+| `color_image` | path | | forced palette |
+| `seed` | integer | | |
+
+Same canvas family as `generate pixflux`.
+
+## pro flash capabilities — GET /v2/pro-flash/capabilities
+
+No parameters. Free read; returns upstream's capability document
+passthrough (`data`), pair with `pro flash cost` before unusual sizes.
+
+## pro flash cost — GET /v2/pro-flash/cost
+
+| param | type | req | notes |
+|---|---|---|---|
+| `operation` | string enum | ✓ | `create` / `edit` / `inpaint` / `character` / `object` |
+| `width` / `height` | integer | ✓ | |
+| `n_directions` | integer | | for character/object rotations |
+
+Free read. Answers 422 without the required ones — validated client-side
+first. Separate provisional first-image and V3 rotation components;
+finishing an already-paid preview only charges the rotations component;
+a one-direction object finalization is free (spec's own boundary).
+
+## image to pixelart — POST /v2/image-to-pixelart
+
+| param | type | req | notes |
+|---|---|---|---|
+| `image` | path | ✓ | source image (filespace) |
+| `image_size` | string("WxH") | ✓ | pixel-art canvas: 16–2048 each |
+| `output_size` | string("WxH") | ✓ | returned image: 16–512 each |
+| `text_guidance_scale` | string(number) | | 1–20; how closely to follow pixel art style |
+| `fixer` | boolean | | stays closer to the source's colors/details |
+| `seed` | integer | | |
+| `filename` | string | | |
+
+`init_image_strength` is accepted by upstream but documented as no longer
+having any effect — not exposed. Sync: returns `files`.
+
+## image to pixelart pro — POST /v2/image-to-pixelart-pro (job → 202)
+
+| param | type | req | notes |
+|---|---|---|---|
+| `image` | path | ✓ | |
+| `description` | string | | optional extra style instructions (1–2000) |
+| `target_palette` | JSON string | | beta, same shape |
+| `seed` | integer | | |
+
+## image to pixelart pro flash — POST /v2/image-to-pixelart-pro-flash (job → 202)
+
+| param | type | req | notes |
+|---|---|---|---|
+| `image` | path | ✓ | |
+| `description` | string | | optional extra style instructions (1–2000) |
+| `target_palette` | JSON string | | beta, same shape |
+| `seed` | integer | | |
+| `project_id` | string | | uuid; Pro Flash project |
+
+Costs **6 generations per image** (pinned spec). All six job-mode commands
+of this section end their result with the standard submit receipt
+(`data.status = "submitted"`, `data.job_id`, `data.poll_with`) — then call
+`job get <job id>`.
+
 ## balance get — GET /v2/balance
 
 No parameters. Returns `data.balance_usd` (USD credits) plus the full v2 blocks:

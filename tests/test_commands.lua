@@ -55,7 +55,94 @@ local function ser(t)
   end
 end
 
-json = { encode = ser, decode_safe = function() return nil end }
+-- decode_safe: real minimal JSON parser (the #4 commands parse
+-- style_options/target_palette object strings client-side; a nil stub would
+-- make every such arg "invalid" in tests)
+local function decode_safe(s)
+  if type(s) ~= "string" or s == "" then return nil end
+  local ok, val = pcall(function()
+    -- json -> lua via python is unavailable here; use a tiny recursive-descent
+    -- parser sufficient for flat/nested test payloads (objects, arrays,
+    -- strings, numbers, booleans, null)
+    local pos = 1
+    local function skip() pos = s:match("^%s*()", pos) end
+    local parse_val
+    local function parse_string()
+      pos = pos + 1  -- opening quote
+      local out = {}
+      while true do
+        local c = s:sub(pos, pos)
+        if c == '"' then pos = pos + 1 break end
+        if c == "\\" then
+          local n = s:sub(pos + 1, pos + 1)
+          local map = { ['"'] = '"', ["\\"] = "\\", ["/"] = "/", b = "\b", f = "\f", n = "\n", r = "\r", t = "\t" }
+          if n == "u" then
+            local hex = s:sub(pos + 2, pos + 5)
+            out[#out + 1] = utf8 and utf8.char(tonumber(hex, 16)) or string.char(tonumber(hex, 16) % 256)
+            pos = pos + 6
+          else
+            out[#out + 1] = map[n] or n
+            pos = pos + 2
+          end
+        else
+          out[#out + 1] = c
+          pos = pos + 1
+        end
+      end
+      return table.concat(out)
+    end
+    parse_val = function()
+      skip()
+      local c = s:sub(pos, pos)
+      if c == "{" then
+        pos = pos + 1
+        local obj = {}
+        skip()
+        if s:sub(pos, pos) == "}" then pos = pos + 1 return obj end
+        while true do
+          skip()
+          local k = parse_string()
+          skip()
+          pos = pos + 1  -- colon
+          obj[k] = parse_val()
+          skip()
+          local d = s:sub(pos, pos)
+          pos = pos + 1
+          if d == "}" then break end
+        end
+        return obj
+      elseif c == "[" then
+        pos = pos + 1
+        local arr = {}
+        skip()
+        if s:sub(pos, pos) == "]" then pos = pos + 1 return arr end
+        while true do
+          arr[#arr + 1] = parse_val()
+          skip()
+          local d = s:sub(pos, pos)
+          pos = pos + 1
+          if d == "]" then break end
+        end
+        return arr
+      elseif c == '"' then
+        return parse_string()
+      elseif s:sub(pos, pos + 3) == "true" then pos = pos + 4 return true
+      elseif s:sub(pos, pos + 4) == "false" then pos = pos + 5 return false
+      elseif s:sub(pos, pos + 3) == "null" then pos = pos + 4 return nil
+      else
+        local num = s:match("^%-?%d+%.?%d*[eE]?[+-]?%d*", pos)
+        pos = pos + #num
+        return tonumber(num)
+      end
+    end
+    local v = parse_val()
+    return v
+  end)
+  if ok then return val end
+  return nil
+end
+
+json = { encode = ser, decode_safe = decode_safe }
 
 local captured = {}
 local fixture = nil
@@ -275,6 +362,7 @@ json.decode_safe = real_decode
 json.decode_safe = function() return nil end
 r = run(mkctx({ width = 128, height = 64, reference_image = "char.png", skeleton_keypoints = "BAD" }))
 check("animate sk bad keypoints json", r.success == false and r.error:find("not valid JSON") ~= nil, r.error)
+json.decode_safe = real_decode  -- restore the real parser (the #4 sections parse object strings)
 r = run(mkctx({ width = 100, height = 64, reference_image = "char.png", skeleton_keypoints = "KP3" }))
 check("animate sk size set guard", r.success == false and r.error:find("16/32/64/128/256") ~= nil, r.error)
 
@@ -447,6 +535,235 @@ r = run(mkctx({}, { api_token = "" }))
 check("upload no-auth guard", r.success == false and http_calls == 0, http_calls)
 r = run(mkctx({}))
 check("upload image required", r.success == false and r.error:find("image required") ~= nil, r.error)
+
+-- ==== #4: still-image generation ===========================================
+-- ---- create pixen ----------------------------------------------------------
+run = load_cmd("create_pixen")
+seed_file("in.png", "PIX")
+fixture = { status = 200, json = { usage = { type = "generations", generations = 1 },
+  image = { type = "base64", base64 = b64.encode("PIXENIMG") },
+  enhanced_prompt = "a richer prompt", enhance_usage = { generations = 0.1 } } }
+r = run(mkctx({ description = "a tree", image_size = "64x64" }))
+check("pixen success", r.success == true, r.error)
+check("pixen url", captured.url == "https://api.pixellab.ai/v2/create-image-pixen", captured.url)
+check("pixen body size", captured.body:find('"image_size":{"height":64,"width":64}') ~= nil, captured.body)
+check("pixen files", r.files ~= nil and #r.files == 1 and r.files[1].path:find("^pixen%-") ~= nil)
+check("pixen enhanced meta", r.meta.enhanced == true and r.meta.enhance_usage ~= nil)
+check("pixen model", r.meta.model == "pixen")
+-- enum passthrough + no_background + enhance_prompt in body
+r = run(mkctx({ description = "a tree", image_size = "64x64", outline = "lineless", detail = "highly detailed",
+  view = "side", direction = "south", no_background = true, enhance_prompt = true, seed = 7 }))
+check("pixen body enums", captured.body:find('"outline":"lineless"') ~= nil and captured.body:find('"detail":"highly detailed"') ~= nil
+  and captured.body:find('"view":"side"') ~= nil and captured.body:find('"direction":"south"') ~= nil, captured.body)
+check("pixen body flags", captured.body:find('"no_background":true') ~= nil and captured.body:find('"enhance_prompt":true') ~= nil)
+check("pixen body seed", captured.body:find('"seed":7') ~= nil)
+-- size validation client-side: not divisible by 4
+http_calls = 0
+r = run(mkctx({ description = "x", image_size = "66x64" }))
+check("pixen step-4 rejected", r.success == false and r.error:find("divisible") ~= nil, r.error)
+check("pixen no http on bad size", http_calls == 0)
+r = run(mkctx({ description = "x", image_size = "16x32" }))
+check("pixen non-square below 32 rejected", r.success == false and r.error:find("equal") ~= nil, r.error)
+r = run(mkctx({ description = "x", image_size = "8x8" }))
+check("pixen below min rejected", r.success == false, r.error)
+r = run(mkctx({ image_size = "64x64" }))
+check("pixen description required", r.success == false and r.error:find("description required") ~= nil, r.error)
+-- upstream error mapping
+fixture = { status = 422, json = { detail = "bad" } }
+r = run(mkctx({ description = "x", image_size = "64x64" }))
+check("pixen 422 mapped", r.success == false and r.http_status == 422, r.error)
+
+-- ---- pro flash capabilities -------------------------------------------------
+run = load_cmd("pro_flash_capabilities")
+fixture = { status = 200, json = { max_size = 400, features = { palette = true } } }
+r = run(mkctx({}))
+check("capabilities success", r.success == true, r.error)
+check("capabilities passthrough", r.data.max_size == 400 and r.data.features.palette == true)
+check("capabilities url", captured.url == "https://api.pixellab.ai/v2/pro-flash/capabilities", captured.url)
+fixture = { status = 401, json = { detail = "nope" } }
+r = run(mkctx({}))
+check("capabilities 401 mapped", r.success == false and r.error:find("authentication") ~= nil, r.error)
+r = run(mkctx({}, { api_token = "" }))
+check("capabilities no-auth guard", r.success == false, r.error)
+
+-- ---- pro flash cost ---------------------------------------------------------
+run = load_cmd("pro_flash_cost")
+fixture = { status = 200, json = { first_image = 5, rotations = 1, type = "generations" } }
+r = run(mkctx({ operation = "create", width = 64, height = 64 }))
+check("cost success", r.success == true, r.error)
+check("cost url + query", captured.url == "https://api.pixellab.ai/v2/pro-flash/cost?height=64&operation=create&width=64", captured.url)
+check("cost query sorted", captured.url:find("height=64&operation=create&width=64") ~= nil, captured.url)
+r = run(mkctx({ operation = "object", width = 64, height = 64, n_directions = 4 }))
+check("cost n_directions", captured.url:find("n_directions=4") ~= nil, captured.url)
+http_calls = 0
+r = run(mkctx({ width = 64, height = 64 }))
+check("cost operation required", r.success == false and r.error:find("operation required") ~= nil, r.error)
+r = run(mkctx({ operation = "teleport", width = 64, height = 64 }))
+check("cost operation enum", r.success == false and r.error:find("must be one of") ~= nil, r.error)
+check("cost no http on bad op", http_calls == 0)
+r = run(mkctx({ operation = "create", height = 64 }))
+check("cost width required", r.success == false and r.error:find("width required") ~= nil, r.error)
+fixture = { status = 422, json = { detail = "missing" } }
+r = run(mkctx({ operation = "create", width = 64, height = 64 }))
+check("cost 422 mapped", r.success == false and r.http_status == 422, r.error)
+
+-- ---- image to pixelart ------------------------------------------------------
+run = load_cmd("image_to_pixelart")
+seed_file("photo.png", "PHOTODATA")
+fixture = { status = 200, json = { usage = { type = "usd", usd = 0.01 },
+  image = { type = "base64", base64 = b64.encode("PIXART") } } }
+r = run(mkctx({ image = "photo.png", image_size = "64x64", output_size = "32x32" }))
+check("pixelart success", r.success == true, r.error)
+check("pixelart url", captured.url == "https://api.pixellab.ai/v2/image-to-pixelart", captured.url)
+check("pixelart body sizes", captured.body:find('"image_size":{"height":64,"width":64}') ~= nil
+  and captured.body:find('"output_size":{"height":32,"width":32}') ~= nil, captured.body)
+check("pixelart body image b64", captured.body:find('"base64":"\\u0001PNGPHOTODATA"', 1, true) ~= nil or captured.body:find("PHOTODATA", 1, true) ~= nil)
+check("pixelart files", r.files ~= nil and #r.files == 1 and r.files[1].path:find("^pixelart%-") ~= nil)
+r = run(mkctx({ image = "photo.png", image_size = "64x64", output_size = "32x32", fixer = true, seed = 3 }))
+check("pixelart body fixer+seed", captured.body:find('"fixer":true') ~= nil and captured.body:find('"seed":3') ~= nil)
+r = run(mkctx({ image = "photo.png", image_size = "64x64", output_size = "32x32", text_guidance_scale = "12" }))
+check("pixelart tgs", captured.body:find('"text_guidance_scale":12') ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({ image = "photo.png", image_size = "64x64" }))
+check("pixelart output_size required", r.success == false and r.error:find("output_size required") ~= nil, r.error)
+check("pixelart no http on missing output_size", http_calls == 0)
+r = run(mkctx({ image = "photo.png", image_size = "64x64", output_size = "600x32" }))
+check("pixelart output_size max 512", r.success == false and r.error:find("output_size") ~= nil, r.error)
+r = run(mkctx({ image_size = "64x64", output_size = "32x32" }))
+check("pixelart image required", r.success == false and r.error:find("image required") ~= nil, r.error)
+
+-- ---- create pro flash -------------------------------------------------------
+run = load_cmd("create_pro_flash")
+fixture = { status = 202, json = { usage = nil, background_job_id = "PF1", image_id = "I1",
+  source_image_id = "I1", status = "processing", output_count = 1,
+  image_size = { width = 64, height = 64 }, estimated_generations = 5, pricing_provisional = true } }
+r = run(mkctx({ description = "a tiny red apple sprite, side view", image_size = "64x64" }))
+check("proflash success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("proflash job id", r.data.job_id == "PF1", r.data.job_id)
+check("proflash poll_with", r.data.poll_with == "job get PF1")
+check("proflash meta estimate", r.meta.estimated_generations == 5 and r.meta.pricing_provisional == true)
+check("proflash url", captured.url == "https://api.pixellab.ai/v2/create-image-pro-flash", captured.url)
+check("proflash body size", captured.body:find('"image_size":{"height":64,"width":64}') ~= nil, captured.body)
+-- style image + options + palette all ride in one body
+seed_file("style.png", "STYLEB64")
+r = run(mkctx({ description = "apple", image_size = "64x64", style_image = "style.png", style_image_size = "32x32",
+  style_options = '{"color_palette": true, "outline": false}', target_palette = '{"colors": ["#081820","#e0f8d0"], "name": "Game Boy"}' }))
+check("proflash style in body", captured.body:find('"style_image"') ~= nil and captured.body:find('"style_image_size"') == nil, nil)
+check("proflash style size shape", captured.body:find('"size":{"height":32,"width":32}') ~= nil, captured.body)
+check("proflash style options", captured.body:find('"color_palette":true') ~= nil and captured.body:find('"outline":false') ~= nil, captured.body)
+check("proflash palette", captured.body:find('"target_palette":{"colors":["#081820","#e0f8d0"],"name":"Game Boy"}', 1, true) ~= nil, captured.body)
+check("proflash no files", r.files == nil)
+-- style_options as invalid JSON is rejected client-side
+http_calls = 0
+r = run(mkctx({ description = "apple", image_size = "64x64", style_image = "style.png", style_image_size = "32x32", style_options = 'not json' }))
+check("proflash bad style_options rejected", r.success == false and http_calls == 0, r.error)
+-- palette validated client-side
+r = run(mkctx({ description = "apple", image_size = "64x64", target_palette = '{"colors": ["red"]}' }))
+check("proflash bad palette rejected", r.success == false and r.error:find("hex") ~= nil, r.error)
+-- description length guard
+r = run(mkctx({ description = string.rep("x", 2001), image_size = "64x64" }))
+check("proflash description 2000 cap", r.success == false and r.error:find("2000") ~= nil, r.error)
+-- upstream error
+fixture = { status = 402, json = { detail = "insufficient" } }
+r = run(mkctx({ description = "apple", image_size = "64x64" }))
+check("proflash 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
+-- ---- generate pro -----------------------------------------------------------
+run = load_cmd("generate_pro")
+fixture = { status = 202, json = { background_job_id = "GP1", status = "processing" } }
+r = run(mkctx({ description = "a castle", image_size = "792x688" }))
+check("genpro success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("genpro job id", r.data.job_id == "GP1")
+check("genpro url", captured.url == "https://api.pixellab.ai/v2/generate-image-v2", captured.url)
+check("genpro body size", captured.body:find('"image_size":{"height":688,"width":792}') ~= nil, captured.body)
+-- references + style + palette
+seed_file("ref.png", "REF")
+r = run(mkctx({ description = "a castle", image_size = "256x256", reference_images = "ref.png,style.png",
+  reference_image_size = "64x64", style_image = "style.png", style_image_size = "64x64",
+  style_usage_description = "match this look", target_palette = '{"max_colors": 12}' }))
+check("genpro refs array", captured.body:find('"reference_images":[{"image":{"base64":', 1, true) ~= nil, captured.body)
+check("genpro ref size", captured.body:find('"size":{"height":64,"width":64}') ~= nil, captured.body)
+check("genpro style usage desc", captured.body:find('"usage_description":"match this look"') ~= nil, captured.body)
+check("genpro palette max_colors", captured.body:find('"target_palette":{"max_colors":12}') ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({ description = "a castle", image_size = "256x256", reference_images = "ref.png,style.png" }))
+check("genpro ref size required", r.success == false and http_calls == 0, r.error)
+r = run(mkctx({ description = "a castle", image_size = "800x100" }))
+check("genpro width max 792", r.success == false and r.error:find("792") ~= nil, r.error)
+r = run(mkctx({ description = "a castle", image_size = "256x256", reference_images = "ref.png,ref.png,ref.png,ref.png,ref.png",
+  reference_image_size = "64x64" }))
+check("genpro refs max 4", r.success == false and r.error:find("up to 4") ~= nil, r.error)
+
+-- ---- generate style ---------------------------------------------------------
+run = load_cmd("generate_style")
+fixture = { status = 202, json = { background_job_id = "GS1", status = "processing" } }
+r = run(mkctx({ description = "a forest scene", style_images = "style.png", style_image_size = "32x32" }))
+check("genstyle success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("genstyle job id", r.data.job_id == "GS1")
+check("genstyle url", captured.url == "https://api.pixellab.ai/v2/generate-with-style-v2", captured.url)
+check("genstyle style_images body", captured.body:find('"style_images":[{"height":32,"image":{"base64":', 1, true) ~= nil, captured.body)
+r = run(mkctx({ description = "scene", style_images = "style.png,in.png", style_image_size = "32x32", style_description = "GB palette look" }))
+check("genstyle style_description", captured.body:find('"style_description":"GB palette look"') ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({ description = "scene" }))
+check("genstyle style_images required", r.success == false and http_calls == 0, r.error)
+r = run(mkctx({ description = "scene", style_images = "style.png", style_image_size = "600x32" }))
+check("genstyle size max 512", r.success == false and r.error:find("style_image_size") ~= nil, r.error)
+r = run(mkctx({ description = "scene", style_images = "style.png", style_image_size = "32x32", style_description = string.rep("s", 501) }))
+check("genstyle style_description 500 cap", r.success == false and r.error:find("500") ~= nil, r.error)
+
+-- ---- generate background ----------------------------------------------------
+run = load_cmd("generate_background")
+fixture = { status = 202, json = { background_job_id = "GB1", status = "processing" } }
+r = run(mkctx({ description = "rolling hills", image_size = "128x128" }))
+check("genbg success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("genbg job id", r.data.job_id == "GB1")
+check("genbg url", captured.url == "https://api.pixellab.ai/v2/create-image-pixflux-background", captured.url)
+r = run(mkctx({ description = "hills", image_size = "128x128", outline = "lineless", shading = "flat shading",
+  isometric = true, no_background = true, text_guidance_scale = "9" }))
+check("genbg body enums", captured.body:find('"outline":"lineless"') ~= nil and captured.body:find('"shading":"flat shading"') ~= nil, captured.body)
+check("genbg body flags", captured.body:find('"isometric":true') ~= nil and captured.body:find('"no_background":true') ~= nil)
+check("genbg tgs", captured.body:find('"text_guidance_scale":9') ~= nil)
+seed_file("bginit.png", "BGDATA")
+r = run(mkctx({ description = "hills", image_size = "128x128", init_image = "bginit.png", init_image_strength = 300, color_image = "bginit.png" }))
+check("genbg init_image body", captured.body:find('"init_image":{"base64":', 1, true) ~= nil, captured.body)
+check("genbg strength", captured.body:find('"init_image_strength":300') ~= nil)
+r = run(mkctx({ description = "hills", image_size = "128x128", init_image = "bginit.png" }))
+check("genbg strength omitted when init absent", captured.body:find('"init_image_strength"') == nil, captured.body)
+http_calls = 0
+r = run(mkctx({ description = "hills", image_size = "401x400" }))
+check("genbg size max 400", r.success == false and r.error:find("400") ~= nil, r.error)
+r = run(mkctx({ description = "hills", image_size = "128x128", text_guidance_scale = "25" }))
+check("genbg tgs range", r.success == false and r.error:find("1-20") ~= nil, r.error)
+
+-- ---- image to pixelart pro --------------------------------------------------
+run = load_cmd("image_to_pixelart_pro")
+fixture = { status = 202, json = { background_job_id = "IP1", status = "processing" } }
+r = run(mkctx({ image = "photo.png" }))
+check("pixelartpro success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("pixelartpro job id", r.data.job_id == "IP1")
+check("pixelartpro url", captured.url == "https://api.pixellab.ai/v2/image-to-pixelart-pro", captured.url)
+check("pixelartpro body image only", captured.body:find('"image":{"base64":', 1, true) ~= nil and captured.body:find('"image_size"') == nil, captured.body)
+r = run(mkctx({ image = "photo.png", description = "keep the hills", target_palette = '{"max_colors": 4}', seed = 2 }))
+check("pixelartpro description", captured.body:find('"description":"keep the hills"') ~= nil)
+check("pixelartpro palette", captured.body:find('"target_palette":{"max_colors":4}') ~= nil)
+check("pixelartpro seed", captured.body:find('"seed":2') ~= nil)
+
+-- ---- image to pixelart pro flash --------------------------------------------
+run = load_cmd("image_to_pixelart_pro_flash")
+fixture = { status = 202, json = { background_job_id = "IPF1", status = "processing",
+  estimated_generations = 6, pricing_provisional = false } }
+r = run(mkctx({ image = "photo.png", project_id = "proj-uuid" }))
+check("pixelartpf success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("pixelartpf job id", r.data.job_id == "IPF1")
+check("pixelartpf url", captured.url == "https://api.pixellab.ai/v2/image-to-pixelart-pro-flash", captured.url)
+check("pixelartpf project_id", captured.body:find('"project_id":"proj%-uuid"') ~= nil, captured.body)
+check("pixelartpf meta estimate", r.meta.estimated_generations == 6)
+r = run(mkctx({ image = "photo.png" }))
+check("pixelartpf project omitted when absent", captured.body:find('"project_id"') == nil, captured.body)
+fixture = { status = 202, json = { background_job_id = "IPF2", status = "processing" } }
+r = run(mkctx({ image = "photo.png", description = string.rep("x", 2001) }))
+check("pixelartpf description cap", r.success == false and r.error:find("2000") ~= nil, r.error)
 
 print("")
 if failures == 0 then
