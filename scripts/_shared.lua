@@ -91,6 +91,37 @@ shared.SHADINGS = {
 shared.DETAILS = { "low detail", "medium detail", "highly detailed" }
 shared.BACKGROUND_REMOVAL_TASKS = { "remove_simple_background", "remove_complex_background" }
 
+-- #5 animation routes: upstream's own view/direction enums differ per model
+shared.VIEWS_PRO = { "none", "low top-down", "high top-down", "side" }
+shared.DIRECTIONS_PRO = {
+  "none", "south", "east", "west", "north",
+  "south-east", "south-west", "north-east", "north-west"
+}
+shared.DIRECTIONS_PIXMINIMAX = {
+  "south", "north", "east", "west",
+  "south-east", "south-west", "north-east", "north-west"
+}
+shared.VIEWS_PIXMINIMAX = { "low top-down", "high top-down", "side" }
+
+-- Read a comma-separated list of frame-image paths into the upstream
+-- FrameImage shape (2-16 frames): { image = Base64Image, size = {w, h} }.
+-- One size applies to all frames. Returns the array, or nil + error.
+function shared.read_frames(ctx, csv, field, sw, sh, min_n, max_n)
+  local imgs, err = shared.read_images(ctx, csv, field)
+  if imgs == nil then
+    return nil, field .. " required (2-16 filespace paths, comma-separated)"
+  end
+  if #imgs < (min_n or 2) or #imgs > (max_n or 16) then
+    return nil, field .. " takes " .. (min_n or 2) .. "-" .. (max_n or 16) ..
+           " frames, got " .. #imgs
+  end
+  local frames = {}
+  for i, im in ipairs(imgs) do
+    frames[#frames + 1] = { image = im, size = { width = sw, height = sh } }
+  end
+  return frames
+end
+
 local function member(set, v)
   for _, s in ipairs(set) do if s == v then return true end end
   return false
@@ -160,6 +191,13 @@ shared.SIZES = {
   image_to_pixelart_src = { min = 16, max = 2048 },                                  -- input decode canvas
   output_size = { min = 16, max = 512 },                                             -- OutputSize (output canvas)
   pro_flash = { min = 1 },                                                           -- ProFlashImageSize: positive, native contract checked upstream
+  -- #5 animation routes
+  anim_pro = { min = 32, max = 256 },                                                -- animate text pro frames + reference image
+  anim_edit = { min = 16, max = 256 },                                               -- animation edit output frames
+  anim_interp = { min = 16, max = 128 },                                             -- interpolation output frames (keyframes themselves unbounded upstream — cost quirk)
+  anim_outfit = { min = 32, max = 256 },                                             -- transfer outfit output frames
+  anim_frame_src = { min = 1, max = 256 },                                           -- frame/keyframe input images (FrameImageSize positive, ≤256 per route)
+  anim_keyframe_src = { min = 1 },                                                   -- interpolation keyframe size: unbounded upstream (cost tiers 10/15/25 by keyframe size)
 }
 
 -- ---------------------------------------------------------------------------

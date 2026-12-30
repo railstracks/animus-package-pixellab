@@ -285,7 +285,7 @@ do
 end
 do
   local _, err = shared.check_palette({ colors = { "#081820" } })
-  check("palette single color rejected", err ~= nil and err:find("2-256") ~= nil, true)
+  check("palette single color rejected", err ~= nil and err:find("2-256", 1, true) ~= nil, true)
 end
 do
   local _, err = shared.check_palette({ colors = { "081820", "#346856" } })
@@ -293,7 +293,7 @@ do
 end
 do
   local _, err = shared.check_palette({ colors = { "#081820", "#346856" }, max_colors = 100 })
-  check("palette max_colors 100 rejected", err ~= nil and err:find("2-64") ~= nil, true)
+  check("palette max_colors 100 rejected", err ~= nil and err:find("2-64", 1, true) ~= nil, true)
 end
 do
   local _, err = shared.check_palette({ colors = { "#081820", "#346856" }, name = string.rep("x", 101) })
@@ -311,6 +311,46 @@ do
   local _, err = shared.check_palette("64x64")
   check("palette non-table rejected", err ~= nil, true)
 end
+
+-- read_frames (2-16 FrameImage array, one size for all)
+do
+  b64 = { encode = function(s) return "B64" .. s end, decode = function(s) return s end }
+  local TMPF = "/tmp/pixellab-shared-test-frames"
+  os.execute("rm -rf " .. TMPF .. " && mkdir -p " .. TMPF)
+  for i = 1, 3 do
+    local f = io.open(TMPF .. "/f" .. i .. ".png", "wb")
+    f:write("FRAME" .. i) f:close()
+  end
+  local ctxT = { fs = { read = function(p)
+    local f = io.open(TMPF .. "/" .. p, "rb")
+    if not f then return nil, "not found" end
+    return f:read("*a")
+  end } }
+  local frames, err = shared.read_frames(ctxT, "f1.png,f2.png,f3.png", "frames", 64, 64, 2, 16)
+  check("read_frames count", frames ~= nil and #frames == 3, true)
+  check("read_frames shape", frames[1].image ~= nil and frames[1].image.base64 ~= nil
+    and frames[1].size.width == 64 and frames[3].size.height == 64, true)
+  frames, err = shared.read_frames(ctxT, "f1.png", "frames", 64, 64, 2, 16)
+  check("read_frames min 2", frames == nil and err ~= nil and err:find("2-16", 1, true) ~= nil, true)
+  local many = {}
+  for i = 1, 17 do many[#many + 1] = "f1.png" end
+  frames, err = shared.read_frames(ctxT, table.concat(many, ","), "frames", 64, 64, 2, 16)
+  check("read_frames max 16", frames == nil and err ~= nil and err:find("got 17") ~= nil, true)
+  frames, err = shared.read_frames(ctxT, "", "frames", 64, 64, 2, 16)
+  check("read_frames empty required-msg", frames == nil and err ~= nil and err:find("required") ~= nil, true)
+  os.execute("rm -rf " .. TMPF)
+end
+
+-- #5 size tables
+check("anim_pro 256 ok", shared.check_size(256, 256, shared.SIZES.anim_pro), nil)
+check("anim_pro 32 min ok", shared.check_size(32, 32, shared.SIZES.anim_pro), nil)
+check("anim_pro 31 rejected", shared.check_size(31, 64, shared.SIZES.anim_pro) ~= nil, true)
+check("anim_edit 16 ok", shared.check_size(16, 16, shared.SIZES.anim_edit), nil)
+check("anim_edit 257 rejected", shared.check_size(257, 16, shared.SIZES.anim_edit) ~= nil, true)
+check("anim_interp 128 ok", shared.check_size(128, 128, shared.SIZES.anim_interp), nil)
+check("anim_interp 129 rejected", shared.check_size(129, 16, shared.SIZES.anim_interp) ~= nil, true)
+check("anim_keyframe_src unbounded", shared.check_size(1024, 1024, shared.SIZES.anim_keyframe_src), nil)
+check("anim_keyframe_src 0 rejected", shared.check_size(0, 64, shared.SIZES.anim_keyframe_src) ~= nil, true)
 
 -- timeout plumbing (0.1.4): slow_timeout_s resolution + opts passthrough
 -- timeout plumbing (0.1.4): slow_timeout_s resolution + opts passthrough
