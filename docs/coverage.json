@@ -15,7 +15,7 @@
       "name": "generate pixflux",
       "issue": 2,
       "milestone": "0.2.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "POST",
@@ -28,7 +28,7 @@
       "name": "generate bitforge",
       "issue": 2,
       "milestone": "0.2.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "POST",
@@ -41,7 +41,7 @@
       "name": "animate skeleton",
       "issue": 2,
       "milestone": "0.2.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "POST",
@@ -54,7 +54,7 @@
       "name": "animate text",
       "issue": 2,
       "milestone": "0.2.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "POST",
@@ -67,7 +67,7 @@
       "name": "rotate",
       "issue": 2,
       "milestone": "0.2.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "POST",
@@ -80,7 +80,7 @@
       "name": "inpaint",
       "issue": 2,
       "milestone": "0.2.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "POST",
@@ -93,7 +93,7 @@
       "name": "skeleton estimate",
       "issue": 2,
       "milestone": "0.2.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "POST",
@@ -106,7 +106,7 @@
       "name": "balance get",
       "issue": 2,
       "milestone": "0.2.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "GET",
@@ -119,7 +119,7 @@
       "name": "job get",
       "issue": 3,
       "milestone": "0.3.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "GET",
@@ -132,7 +132,7 @@
       "name": "job cancel",
       "issue": 3,
       "milestone": "0.3.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "DELETE",
@@ -145,7 +145,7 @@
       "name": "upload",
       "issue": 3,
       "milestone": "0.3.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "POST",
@@ -163,7 +163,7 @@
       "name": "create pixen",
       "issue": 4,
       "milestone": "0.3.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "POST",
@@ -176,7 +176,7 @@
       "name": "create pro flash",
       "issue": 4,
       "milestone": "0.3.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "POST",
@@ -189,7 +189,7 @@
       "name": "generate pro",
       "issue": 4,
       "milestone": "0.3.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "POST",
@@ -202,7 +202,7 @@
       "name": "generate style",
       "issue": 4,
       "milestone": "0.3.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "POST",
@@ -215,7 +215,7 @@
       "name": "generate background",
       "issue": 4,
       "milestone": "0.3.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "POST",
@@ -228,7 +228,7 @@
       "name": "pro flash capabilities",
       "issue": 4,
       "milestone": "0.3.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "GET",
@@ -241,7 +241,7 @@
       "name": "pro flash cost",
       "issue": 4,
       "milestone": "0.3.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "GET",
@@ -254,7 +254,7 @@
       "name": "image to pixelart",
       "issue": 4,
       "milestone": "0.3.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "POST",
@@ -267,7 +267,7 @@
       "name": "image to pixelart pro",
       "issue": 4,
       "milestone": "0.3.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "POST",
@@ -280,7 +280,7 @@
       "name": "image to pixelart pro flash",
       "issue": 4,
       "milestone": "0.3.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "POST",
@@ -293,7 +293,7 @@
       "name": "animate text v3",
       "issue": 5,
       "milestone": "0.3.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "POST",
@@ -306,7 +306,7 @@
       "name": "animate text pro",
       "issue": 5,
       "milestone": "0.3.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "POST",
@@ -319,7 +319,7 @@
       "name": "animate pixminimax",
       "issue": 5,
       "milestone": "0.3.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "POST",
@@ -332,7 +332,7 @@
       "name": "animation edit",
       "issue": 5,
       "milestone": "0.3.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "POST",
@@ -345,7 +345,7 @@
       "name": "animation interpolate",
       "issue": 5,
       "milestone": "0.3.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "POST",
@@ -358,7 +358,7 @@
       "name": "transfer outfit",
       "issue": 5,
       "milestone": "0.3.0",
-      "status": "planned",
+      "status": "shipped",
       "operations": [
         {
           "method": "POST",
