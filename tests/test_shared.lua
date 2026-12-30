@@ -389,6 +389,171 @@ do
 end
 _G.pkg_state = saved_state
 
+-- ---------------------------------------------------------------------------
+-- check_keypoint / parse_keypoints_one / parse_rig / parse_direction_images (#6)
+-- ---------------------------------------------------------------------------
+do
+  -- Real minimal JSON decoder for this block (the #6 parsers decode real JSON
+  -- needles; the legacy pipe-format stub above cannot). Restore after — a
+  -- stub left behind poisons every downstream section (the #4 lesson).
+  local saved_ds = json.decode_safe
+  json.decode_safe = function(s)
+    if type(s) ~= "string" or s == "" then return nil end
+    local ok, val = pcall(function()
+      local pos = 1
+      local function skip() pos = s:match("^%s*()", pos) end
+      local parse_val
+      local function parse_string()
+        pos = pos + 1
+        local out = {}
+        while true do
+          local c = s:sub(pos, pos)
+          if c == '"' then pos = pos + 1 break end
+          if c == "\\" then
+            local n = s:sub(pos + 1, pos + 1)
+            local map = { ['"'] = '"', ["\\"] = "\\", ["/"] = "/", b = "\b", f = "\f", n = "\n", r = "\r", t = "\t" }
+            if n == "u" then
+              local hex = s:sub(pos + 2, pos + 5)
+              out[#out + 1] = utf8 and utf8.char(tonumber(hex, 16)) or string.char(tonumber(hex, 16) % 256)
+              pos = pos + 6
+            else
+              out[#out + 1] = map[n] or n
+              pos = pos + 2
+            end
+          else
+            out[#out + 1] = c
+            pos = pos + 1
+          end
+        end
+        return table.concat(out)
+      end
+      parse_val = function()
+        skip()
+        local c = s:sub(pos, pos)
+        if c == "{" then
+          pos = pos + 1
+          local obj = {}
+          skip()
+          if s:sub(pos, pos) == "}" then pos = pos + 1 return obj end
+          while true do
+            skip()
+            local k = parse_string()
+            skip()
+            pos = pos + 1
+            obj[k] = parse_val()
+            skip()
+            local d = s:sub(pos, pos)
+            pos = pos + 1
+            if d == "}" then break end
+          end
+          return obj
+        elseif c == "[" then
+          pos = pos + 1
+          local arr = {}
+          skip()
+          if s:sub(pos, pos) == "]" then pos = pos + 1 return arr end
+          while true do
+            arr[#arr + 1] = parse_val()
+            skip()
+            local d = s:sub(pos, pos)
+            pos = pos + 1
+            if d == "]" then break end
+          end
+          return arr
+        elseif c == '"' then
+          return parse_string()
+        elseif s:sub(pos, pos + 3) == "true" then pos = pos + 4 return true
+        elseif s:sub(pos, pos + 4) == "false" then pos = pos + 5 return false
+        elseif s:sub(pos, pos + 3) == "null" then pos = pos + 4 return nil
+        else
+          local num = s:match("^%-?%d+%.?%d*[eE]?[+-]?%d*", pos)
+          pos = pos + #num
+          return tonumber(num)
+        end
+      end
+      return parse_val()
+    end)
+    if ok then return val end
+    return nil
+  end
+
+  check("check_keypoint ok", shared.check_keypoint({x = 1, y = 2, label = "NOSE"}, "kp") == true, true)
+  check("check_keypoint missing label", shared.check_keypoint({x = 1, y = 2}, "kp") == nil, true)
+  check("check_keypoint z_index rounded", (function()
+    local pt = { x = 1, y = 2, label = "NOSE", z_index = -3.5 }
+    shared.check_keypoint(pt, "kp")
+    return pt.z_index == -3  -- floor(-3.5 + 0.5) = floor(-3.0)
+  end)(), true)
+
+  check("kp_one ok", select(1, shared.parse_keypoints_one('[{"x":1,"y":2,"label":"NOSE"}]', "ffk")) ~= nil, true)
+  check("kp_one required", select(1, shared.parse_keypoints_one(nil, "ffk")) == nil, true)
+  check("kp_one bad json", select(1, shared.parse_keypoints_one("BAD{", "ffk")) == nil, true)
+  check("kp_one object rejected", select(1, shared.parse_keypoints_one('{"x":1}', "ffk")) == nil, true)
+  check("kp_one empty rejected", select(1, shared.parse_keypoints_one('[{}]', "ffk")) == nil, true)
+  check("kp_one bad point", select(1, shared.parse_keypoints_one('[{"x":1,"y":2}]', "ffk")) == nil, true)
+  check("kp_one custom labels pass", select(1, shared.parse_keypoints_one('[{"x":0.1,"y":0.2,"label":"left wing tip"}]', "ffk")) ~= nil, true)
+
+  local rig_ok = shared.parse_rig(
+    '[{"name":"root","parent":null,"side":"mid"},' ..
+    '{"name":"left wing tip","parent":"root","side":"far","estimate":"LEFT ARM"}]', "rig")
+  check("rig ok", rig_ok ~= nil, true)
+  check("rig required", select(1, shared.parse_rig(nil, "rig")) == nil, true)
+  check("rig bad json", select(1, shared.parse_rig("BAD{", "rig")) == nil, true)
+  check("rig single joint rejected", select(1, shared.parse_rig('[{"name":"root","parent":null,"side":"mid"}]', "rig")) == nil, true)
+  local joints65 = {}
+  for i = 1, 65 do
+    joints65[i] = string.format('{"name":"j%d","parent":%s,"side":"mid"}', i,
+      i == 1 and "null" or '"j' .. (i - 1) .. '"')
+  end
+  check("rig 65 joints rejected", select(1, shared.parse_rig("[" .. table.concat(joints65, ",") .. "]", "rig")) == nil, true)
+  local joints64 = {}
+  for i = 1, 64 do
+    joints64[i] = string.format('{"name":"j%d","parent":%s,"side":"mid"}', i,
+      i == 1 and "null" or '"j' .. (i - 1) .. '"')
+  end
+  check("rig 64 joints ok", select(1, shared.parse_rig("[" .. table.concat(joints64, ",") .. "]", "rig")) ~= nil, true)
+  check("rig one root only", select(1, shared.parse_rig(
+    '[{"name":"a","parent":null,"side":"mid"},{"name":"b","parent":null,"side":"near"}]', "rig")) == nil, true)
+  check("rig parent-before-child", select(1, shared.parse_rig(
+    '[{"name":"a","parent":"b","side":"mid"},{"name":"b","parent":null,"side":"mid"}]', "rig")) == nil, true)
+  check("rig bad side", select(1, shared.parse_rig(
+    '[{"name":"a","parent":null,"side":"top"},{"name":"b","parent":"a","side":"mid"}]', "rig")) == nil, true)
+  check("rig dup name", select(1, shared.parse_rig(
+    '[{"name":"a","parent":null,"side":"mid"},{"name":"a","parent":"a","side":"mid"}]', "rig")) == nil, true)
+  check("rig missing name", select(1, shared.parse_rig(
+    '[{"name":"a","parent":null,"side":"mid"},{"parent":"a","side":"mid"}]', "rig")) == nil, true)
+  -- Non-string parent/estimate normalization: only reachable with a host json
+  -- module that decodes null to a sentinel value. Stub the decoder to return
+  -- such a table and confirm both fields normalize to nil (parent = root).
+  local saved_ds2 = json.decode_safe
+  json.decode_safe = function()
+    local null_sentinel = {}  -- e.g. dkjson's json.null: a table, not a string
+    return {
+      { name = "root", parent = null_sentinel, side = "mid" },
+      { name = "j", parent = "root", side = "far", estimate = null_sentinel }
+    }
+  end
+  local rig3 = shared.parse_rig("whatever", "rig")
+  json.decode_safe = saved_ds2
+  check("rig non-string parent treated as root", rig3 ~= nil and rig3[1].parent == nil and rig3[2].estimate == nil, true)
+
+  local ctxT = { fs = { read = function(p)
+    if p == "s1.png" then return "PNGDATA" end
+    return nil, "not found"
+  end } }
+  local di, die = shared.parse_direction_images(ctxT,
+    '{"south-east": "s1.png", "north": {"base64": "X"}}', "direction_images")
+  check("direction_images ok", di ~= nil and di["south-east"] ~= nil and di["north"] ~= nil, true)
+  check("direction_images path read", di ~= nil and di["south-east"].base64 == "B64PNGDATA", true)
+  check("direction_images empty", select(1, shared.parse_direction_images(ctxT, "{}", "direction_images")) == nil, true)
+  check("direction_images bad json", select(1, shared.parse_direction_images(ctxT, "BAD{", "direction_images")) == nil, true)
+  check("direction_images non-direction", select(1, shared.parse_direction_images(ctxT, '{"up": "s1.png"}', "direction_images")) == nil, true)
+  check("direction_images missing file", select(1, shared.parse_direction_images(ctxT, '{"east": "nope.png"}', "direction_images")) == nil, true)
+  check("direction_images bad value", select(1, shared.parse_direction_images(ctxT, '{"east": 5}', "direction_images")) == nil, true)
+
+  json.decode_safe = saved_ds
+end
+
 print("")
 if failures == 0 then
   print("test_shared: ALL OK")

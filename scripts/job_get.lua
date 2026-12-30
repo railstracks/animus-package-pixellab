@@ -38,6 +38,20 @@ function run(ctx)
       data.files = files
       meta.note = "completed — images written to filespace"
     end
+    -- Data-shaped results (no images): e.g. 'skeleton estimate custom'
+    -- completes with {rig, kind, frames} — skeleton data, not files. The
+    -- files-vs-data decision lives HERE (per issue #6), not inside
+    -- shared.job_files, so generation jobs keep writing images exactly as
+    -- before.
+    if data.files == nil and data.last_response ~= nil and
+       (data.last_response.rig ~= nil or data.last_response.frames ~= nil) then
+      data.result = {
+        rig = data.last_response.rig,
+        kind = data.last_response.kind,
+        frames = data.last_response.frames
+      }
+      meta.note = "completed — skeleton data returned in data.result (rig + kind + frames); no files. Feed data.result.rig as 'rig', a frame of data.result.frames as 'first_frame_keypoints', the rest edited as 'keypoints' to 'animate skeleton v3'"
+    end
   end
   if data.status == "processing" then
     meta.note = "still running — call 'job get " .. job .. "' again"

@@ -102,6 +102,7 @@ shared.DIRECTIONS_PIXMINIMAX = {
   "south-east", "south-west", "north-east", "north-west"
 }
 shared.VIEWS_PIXMINIMAX = { "low top-down", "high top-down", "side" }
+shared.VIEWS_ROT8PRO = { "low top-down", "high top-down", "side" }  -- generate-8-rotations-v2 view (no none)
 
 -- Read a comma-separated list of frame-image paths into the upstream
 -- FrameImage shape (2-16 frames): { image = Base64Image, size = {w, h} }.
@@ -198,7 +199,14 @@ shared.SIZES = {
   anim_outfit = { min = 32, max = 256 },                                             -- transfer outfit output frames
   anim_frame_src = { min = 1, max = 256 },                                           -- frame/keyframe input images (FrameImageSize positive, ≤256 per route)
   anim_keyframe_src = { min = 1 },                                                   -- interpolation keyframe size: unbounded upstream (cost tiers 10/15/25 by keyframe size)
+  -- #6 skeleton v3 + 8-rotations routes
+  rotate8pro = { min = 32, max = 168 },                                              -- generate-8-rotations-v2 canvas (matches reference_to_8_rotations)
+  rotate8ref = { min = 1, max = 168 },                                               -- its reference_image true size (reference max 168)
+  rotate8concept = { min = 1, max = 1024 },                                          -- its concept_image true size (concept max 1024)
 }
+
+-- animate skeleton v3: body a joint's missing depth is taken from.
+shared.TEMPLATES = { "mannequin", "bear", "cat", "dog", "horse", "lion" }
 
 -- ---------------------------------------------------------------------------
 -- Image IO (filespace paths in/out; binary-safe via b64)
@@ -268,19 +276,154 @@ function shared.parse_keypoints(s, expected_n)
       return nil, "skeleton_keypoints frame " .. i .. " is not an array of points"
     end
     for j, pt in ipairs(frame) do
-      if type(pt) ~= "table" or pt.x == nil or pt.y == nil or pt.label == nil then
-        return nil, "skeleton_keypoints frame " .. i .. " point " .. j ..
-                    " needs x, y and label"
-      end
-      -- PixelLab quirk (live test, Sept 26): their own estimate-skeleton returns
-      -- fractional z_index (-3.5, -0.5) while animate-with-skeleton validates it
-      -- as a strict integer. Rounding preserves z-order semantics, so coerce.
-      if pt.z_index ~= nil and pt.z_index ~= math.floor(pt.z_index) then
-        pt.z_index = math.floor(pt.z_index + 0.5)
-      end
+      local ok_pt, perr = shared.check_keypoint(pt,
+        "skeleton_keypoints frame " .. i .. " point " .. j)
+      if ok_pt == nil then return nil, perr end
     end
   end
   return kp
+end
+
+-- Validate one keypoint {x, y, label, z_index?, depth?}. Returns true when
+-- valid, or nil + error. The one point validator, shared by the frame-array
+-- parser (parse_keypoints) and the single-skeleton parser below.
+function shared.check_keypoint(pt, where)
+  if type(pt) ~= "table" or pt.x == nil or pt.y == nil or pt.label == nil then
+    return nil, where .. " needs x, y and label"
+  end
+  -- PixelLab quirk (live test, Sept 26): their own estimate-skeleton returns
+  -- fractional z_index (-3.5, -0.5) while animate-with-skeleton validates it
+  -- as a strict integer. Rounding preserves z-order semantics, so coerce.
+  if pt.z_index ~= nil and pt.z_index ~= math.floor(pt.z_index) then
+    pt.z_index = math.floor(pt.z_index + 0.5)
+  end
+  return true
+end
+
+-- ONE skeleton (array of points), not a frame array: 'animate skeleton v3'
+-- first_frame_keypoints and a 'skeleton estimate custom' reference's
+-- keypoints. Same point rules as parse_keypoints.
+function shared.parse_keypoints_one(s, field)
+  field = field or "keypoints"
+  if s == nil or s == "" then
+    return nil, field .. " required (JSON array of points: x, y, label)"
+  end
+  local ok, kp = pcall(json.decode_safe, tostring(s))
+  if not ok or kp == nil then
+    return nil, field .. " is not valid JSON"
+  end
+  if type(kp) ~= "table" or kp.x ~= nil or kp.label ~= nil then
+    return nil, field .. " must be a JSON array of points, got " .. type(kp)
+  end
+  if #kp == 0 then
+    return nil, field .. " must carry at least one point"
+  end
+  for j, pt in ipairs(kp) do
+    local ok_pt, perr = shared.check_keypoint(pt, field .. " point " .. j)
+    if ok_pt == nil then return nil, perr end
+  end
+  return kp
+end
+
+-- parse_rig: JSON array of RigJoint {name, parent, side, estimate?} for
+-- 'skeleton estimate custom' + 'animate skeleton v3'. Spec rules: 2 to 64
+-- joints, parents listed before their children, exactly one root. JSON null
+-- decodes to a non-string (sentinel or absent) depending on the host json
+-- module, so ANY non-string parent is read as a root and normalized to nil
+-- (likewise a non-string estimate) before the body is re-encoded.
+function shared.parse_rig(s, field)
+  field = field or "rig"
+  if s == nil or s == "" then
+    return nil, field .. " required (JSON array of joints: name, parent, side)"
+  end
+  local ok, rig = pcall(json.decode_safe, tostring(s))
+  if not ok or rig == nil then
+    return nil, field .. " is not valid JSON"
+  end
+  if type(rig) ~= "table" or rig.name ~= nil then
+    return nil, field .. " must be a JSON array of joints, got " .. type(rig)
+  end
+  local n = #rig
+  if n < 2 or n > 64 then
+    return nil, field .. " must hold 2-64 joints, got " .. n
+  end
+  local names, roots = {}, 0
+  for i, jn in ipairs(rig) do
+    if type(jn) ~= "table" or jn.name == nil or jn.side == nil then
+      return nil, field .. " joint " .. i .. " needs name and side"
+    end
+    if jn.side ~= "near" and jn.side ~= "mid" and jn.side ~= "far" then
+      return nil, field .. " joint " .. i .. " side must be near/mid/far"
+    end
+    if type(jn.name) ~= "string" or #jn.name < 1 or #jn.name > 40 then
+      return nil, field .. " joint " .. i .. " name must be 1-40 characters"
+    end
+    if names[jn.name] then
+      return nil, field .. " joint " .. i .. " name must be unique in the rig: '" ..
+             tostring(jn.name) .. "'"
+    end
+    names[jn.name] = true
+    if type(jn.parent) ~= "string" then
+      roots = roots + 1
+      jn.parent = nil          -- normalize null/sentinel parents to a clean root
+    else
+      if not names[jn.parent] then
+        return nil, field .. " joint " .. i .. " parent '" .. jn.parent ..
+               "' must be listed before its children"
+      end
+    end
+    if jn.estimate ~= nil and type(jn.estimate) ~= "string" then
+      jn.estimate = nil        -- normalize null/sentinel estimates
+    end
+  end
+  if roots ~= 1 then
+    return nil, field .. " must have exactly one root joint (parent = null), got " ..
+           roots
+  end
+  return rig
+end
+
+-- parse_direction_images: JSON object {direction = filespace path} for
+-- 'rotate 8' — sprites already drawn for other directions (not
+-- first_frame_direction). Paths are read from the filespace into API image
+-- objects; already-API-shaped tables pass through. Returns the API-shaped
+-- table, or nil + error.
+function shared.parse_direction_images(ctx, s, field)
+  field = field or "direction_images"
+  if s == nil or s == "" then
+    return nil, field .. " required (JSON object: direction = filespace path)"
+  end
+  local ok, tbl = pcall(json.decode_safe, tostring(s))
+  if not ok or tbl == nil or type(tbl) ~= "table" then
+    return nil, field .. " is not valid JSON"
+  end
+  local out, n = {}, 0
+  for k, v in pairs(tbl) do
+    n = n + 1
+    local name = tostring(k)
+    local is_dir = false
+    for _, d in ipairs(shared.DIRECTIONS) do
+      if d == name then is_dir = true break end
+    end
+    if not is_dir then
+      return nil, field .. "." .. name ..
+             " is not a direction (the eight compass points)"
+    end
+    if type(v) == "string" then
+      local img, err = shared.read_image(ctx, v, field .. "." .. name)
+      if img == nil then return nil, err end
+      out[k] = img
+    elseif type(v) == "table" and v.base64 ~= nil then
+      out[k] = v
+    else
+      return nil, field .. "." .. name ..
+             " must be a filespace path or an API image object"
+    end
+  end
+  if n == 0 then
+    return nil, field .. " must carry at least one direction"
+  end
+  return out
 end
 
 -- ---------------------------------------------------------------------------
