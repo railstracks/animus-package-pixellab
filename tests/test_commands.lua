@@ -1101,6 +1101,278 @@ check("job get data branch result", r.success == true and r.data.result ~= nil
 check("job get data branch no files", r.files == nil, tostring(r.files))
 check("job get data branch note", r.meta.note ~= nil and r.meta.note:find("data.result", 1, true) ~= nil, r.meta.note)
 
+-- ---- create character (v3) ---------------------------------------------------
+run = load_cmd("create_character")
+seed_file("cf.png", "CF"); seed_file("ce.png", "CE"); seed_file("cn.png", "CN"); seed_file("cw.png", "CW")
+fixture = { status = 200, json = { background_job_id = "CC1", status = "processing", character_id = "char_9", usage = { generations = 1 } } }
+r = run(mkctx({ description = "blonde vampire with a red cape" }))
+check("cc success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("cc job id", r.data.job_id == "CC1")
+check("cc character_id carried", r.data.character_id == "char_9")
+check("cc url", captured.url == "https://api.pixellab.ai/v2/create-character-v3", captured.url)
+check("cc body description", captured.body:find('"description":"blonde vampire with a red cape"', 1, true) ~= nil, captured.body)
+r = run(mkctx({ description = "v", reference_image = "cf.png", n_directions = 4, view = "side",
+  name = "Count", template_id = "mannequin", seed = 2, no_background = true,
+  outline = "lineless", detail = "highly detailed", enhance_prompt = true, paperdoll_base = true,
+  direction_images = '{"east": "ce.png", "north": "cn.png", "west": "cw.png"}' }))
+check("cc reference mode body", captured.body:find('"reference_image":{"base64":', 1, true) ~= nil
+  and captured.body:find('"n_directions":4', 1, true) ~= nil
+  and captured.body:find('"view":"side"', 1, true) ~= nil, captured.body)
+check("cc name/template", captured.body:find('"name":"Count"', 1, true) ~= nil
+  and captured.body:find('"template_id":"mannequin"', 1, true) ~= nil, captured.body)
+check("cc hints/flags", captured.body:find('"outline":"lineless"', 1, true) ~= nil
+  and captured.body:find('"detail":"highly detailed"', 1, true) ~= nil
+  and captured.body:find('"enhance_prompt":true', 1, true) ~= nil
+  and captured.body:find('"paperdoll_base":true', 1, true) ~= nil, captured.body)
+check("cc direction_images", captured.body:find('"direction_images":{"east":{"base64":', 1, true) ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({ description = "v", n_directions = 6 }))
+check("cc n_directions guard", r.success == false and http_calls == 0, r.error)
+r = run(mkctx({ description = "v", direction_images = '{"east": "ce.png"}' }))
+check("cc dir_images need ref", r.success == false and r.error:find("reference mode only", 1, true) ~= nil, r.error)
+r = run(mkctx({ description = "v", reference_image = "cf.png", n_directions = 4, direction_images = '{"south": "cf.png"}' }))
+check("cc dir_images 4dir gate", r.success == false and r.error:find("not allowed", 1, true) ~= nil, r.error)
+r = run(mkctx({ description = "v", image_size = "31x64" }))
+check("cc image_size min 32", r.success == false and r.error:find("32-256", 1, true) ~= nil, r.error)
+r = run(mkctx({ description = "v", seed = -1 }))
+check("cc seed guard", r.success == false, r.error)
+r = run(mkctx({}))
+check("cc description required", r.success == false and r.error:find("description required", 1, true) ~= nil, r.error)
+fixture = { status = 402, json = { detail = "no funds" } }
+r = run(mkctx({ description = "v" }))
+check("cc 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
+-- ---- create character pro ----------------------------------------------------
+run = load_cmd("create_character_pro")
+fixture = { status = 200, json = { background_job_id = "CCP", status = "processing", character_id = "char_10" } }
+r = run(mkctx({ description = "a knight", image_size = "64x64" }))
+check("ccp success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("ccp url", captured.url == "https://api.pixellab.ai/v2/create-character-pro", captured.url)
+check("ccp default method", captured.body:find('"method":"create_with_style"', 1, true) ~= nil, captured.body)
+check("ccp image_size", captured.body:find('"image_size":{"height":64,"width":64}', 1, true) ~= nil, captured.body)
+r = run(mkctx({ description = "k", image_size = "64x64", method = "create_from_concept", concept_image = "cf.png",
+  style_character_id = "char_9", style_description = "watercolor", view = "low top-down",
+  target_palette = '{"max_colors": 16}', no_background = true, paperdoll_base = true, seed = 1 }))
+check("ccp concept", captured.body:find('"concept_image":{"base64":', 1, true) ~= nil, captured.body)
+check("ccp style fields", captured.body:find('"style_character_id":"char_9"', 1, true) ~= nil
+  and captured.body:find('"style_description":"watercolor"', 1, true) ~= nil, captured.body)
+check("ccp palette/flags", captured.body:find('"target_palette":{"max_colors":16}', 1, true) ~= nil
+  and captured.body:find('"paperdoll_base":true', 1, true) ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({ description = "k" }))
+check("ccp image_size required", r.success == false and http_calls == 0, r.error)
+r = run(mkctx({ description = "k", image_size = "169x64" }))
+check("ccp image_size max 168", r.success == false, r.error)
+r = run(mkctx({ description = "k", image_size = "64x64", concept_image = "cf.png" }))
+check("ccp concept method guard", r.success == false and r.error:find("create_from_concept", 1, true) ~= nil, r.error)
+r = run(mkctx({ description = "k", image_size = "64x64", method = "bogus" }))
+check("ccp method guard", r.success == false and r.error:find("method must be", 1, true) ~= nil, r.error)
+fixture = { status = 402, json = { detail = "no funds" } }
+r = run(mkctx({ description = "k", image_size = "64x64" }))
+check("ccp 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
+-- ---- create character pro flash ----------------------------------------------
+run = load_cmd("create_character_pro_flash")
+fixture = { status = 202, json = { background_job_id = "CCF", status = "processing", character_id = "char_11" } }
+r = run(mkctx({ description = "a ranger", name = "Ranger", view = "side", seed = 0, image_size = "64x64" }))
+check("ccf success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("ccf url", captured.url == "https://api.pixellab.ai/v2/create-character-pro-flash", captured.url)
+check("ccf name body", captured.body:find('"name":"Ranger"', 1, true) ~= nil, captured.body)
+r = run(mkctx({ description = "r", first_frame = "cf.png", template_id = "custom", paperdoll_base = true }))
+check("ccf first_frame", captured.body:find('"first_frame":{"base64":', 1, true) ~= nil, captured.body)
+check("ccf template custom", captured.body:find('"template_id":"custom"', 1, true) ~= nil, captured.body)
+r = run(mkctx({ description = "r", source_image_id = "img_5" }))
+check("ccf source_image_id", captured.body:find('"source_image_id":"img_5"', 1, true) ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({ description = "r", first_frame = "cf.png", source_image_id = "img_5" }))
+check("ccf xor guard", r.success == false and http_calls == 0 and r.error:find("not both", 1, true) ~= nil, r.error)
+r = run(mkctx({ description = "r", first_frame_direction = "north" }))
+check("ccf ffd fixed south", r.success == false and r.error:find("south", 1, true) ~= nil, r.error)
+r = run(mkctx({ description = "r", template_id = "dragon" }))
+check("ccf template guard", r.success == false and r.error:find("template_id must be one of", 1, true) ~= nil, r.error)
+r = run(mkctx({ description = "r", n_directions = 4 }))
+check("ccf n_directions fixed", r.success == false, r.error)
+r = run(mkctx({ description = "r", style_image = "ce.png" }))
+check("ccf style size required", r.success == false and r.error:find("style_image_size required", 1, true) ~= nil, r.error)
+fixture = { status = 402, json = { detail = "no funds" } }
+r = run(mkctx({ description = "r" }))
+check("ccf 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
+-- ---- create character 4 directions -------------------------------------------
+run = load_cmd("create_character_4_directions")
+fixture = { status = 200, json = { background_job_id = "C4", status = "processing", character_id = "char_12" } }
+r = run(mkctx({ description = "an archer", image_size = "64x64" }))
+check("c4 success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("c4 url", captured.url == "https://api.pixellab.ai/v2/create-character-with-4-directions", captured.url)
+check("c4 async_mode always", captured.body:find('"async_mode":true', 1, true) ~= nil, captured.body)
+check("c4 output_type dict", captured.body:find('"output_type":"dict"', 1, true) ~= nil, captured.body)
+r = run(mkctx({ description = "a", image_size = "64x64", view = "oblique", text_guidance_scale = "15",
+  shading = "flat shading", isometric = true, template_id = "bear", seed = 4,
+  proportions = '{"name": "chibi"}', directions = '{"east": "ce.png", "north": "cn.png"}' }))
+check("c4 oblique view", captured.body:find('"view":"oblique"', 1, true) ~= nil, captured.body)
+check("c4 tgs/shading", captured.body:find('"text_guidance_scale":15', 1, true) ~= nil
+  and captured.body:find('"shading":"flat shading"', 1, true) ~= nil, captured.body)
+check("c4 proportions preset", captured.body:find('"proportions":{"name":"chibi","type":"preset"}', 1, true) ~= nil, captured.body)
+check("c4 directions map", captured.body:find('"directions":{"east":{"base64":', 1, true) ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({ description = "a", image_size = "129x64" }))
+check("c4 image_size max 128", r.success == false and http_calls == 0, r.error)
+r = run(mkctx({ description = "a", image_size = "15x64" }))
+check("c4 image_size min 16", r.success == false, r.error)
+r = run(mkctx({ description = "a", image_size = "64x64", view = "sidescroller" }))
+check("c4 oblique only valid on 4dir views", r.success == false and r.error:find("must be one of", 1, true) ~= nil, r.error)
+r = run(mkctx({ description = "a", image_size = "64x64", text_guidance_scale = "25" }))
+check("c4 tgs guard", r.success == false and r.error:find("1-20", 1, true) ~= nil, r.error)
+r = run(mkctx({ description = "a", image_size = "64x64", directions = '{"south": "cf.png"}' }))
+check("c4 directions south gate", r.success == false and r.error:find("not allowed", 1, true) ~= nil, r.error)
+fixture = { status = 402, json = { detail = "no funds" } }
+r = run(mkctx({ description = "a", image_size = "64x64" }))
+check("c4 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
+-- ---- character state create --------------------------------------------------
+run = load_cmd("character_state_create")
+fixture = { status = 200, json = { background_job_id = "CS1", status = "processing", character_id = "char_9" } }
+r = run(mkctx({ character_id = "char_9", edit_description = "now wearing armor", state_name = "armored" }))
+check("cst success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("cst url", captured.url == "https://api.pixellab.ai/v2/create-character-state", captured.url)
+check("cst body", captured.body:find('"character_id":"char_9"', 1, true) ~= nil
+  and captured.body:find('"edit_description":"now wearing armor"', 1, true) ~= nil
+  and captured.body:find('"state_name":"armored"', 1, true) ~= nil, captured.body)
+r = run(mkctx({ character_id = "c", override_frame_size = "128x128", use_color_palette_from_reference = true, paperdoll_base = true }))
+check("cst override_frame_size", captured.body:find('"override_frame_size":{"height":128,"width":128}', 1, true) ~= nil, captured.body)
+check("cst palette flag", captured.body:find('"use_color_palette_from_reference":true', 1, true) ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({}))
+check("cst character_id required", r.success == false and http_calls == 0, r.error)
+r = run(mkctx({ character_id = "c", override_frame_size = "300x64" }))
+check("cst override max 256", r.success == false, r.error)
+r = run(mkctx({ character_id = "c", state_name = string.rep("x", 101) }))
+check("cst state_name max 100", r.success == false and r.error:find("100", 1, true) ~= nil, r.error)
+fixture = { status = 402, json = { detail = "no funds" } }
+r = run(mkctx({ character_id = "c" }))
+check("cst 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
+-- ---- character animate + character animation create ---------------------------
+run = load_cmd("character_animate")
+seed_file("cs.png", "CSF")
+fixture = { status = 200, json = { background_job_ids = { "AD_s", "AD_n" }, directions = { "south", "north" },
+  animation_group_id = "grp_1", status = "processing" } }
+r = run(mkctx({ character_id = "char_9", action_description = "walking", frame_count = 8, directions = "south,north" }))
+check("ca success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("ca multi job ids", r.data.job_ids ~= nil and #r.data.job_ids == 2, tostring(r.data.job_ids and table.concat(r.data.job_ids, ",")))
+check("ca directions carried", r.data.directions ~= nil and r.data.directions.south == "AD_s", tostring(r.data.directions))
+check("ca poll_with first id", r.data.poll_with == "job get AD_s", tostring(r.data.poll_with))
+check("ca url", captured.url == "https://api.pixellab.ai/v2/animate-character", captured.url)
+check("ca body character_id", captured.body:find('"character_id":"char_9"', 1, true) ~= nil, captured.body)
+check("ca body dirs", captured.body:find('"directions":["south","north"]', 1, true) ~= nil, captured.body)
+r = run(mkctx({ character_id = "c", mode = "skeleton-v3", template_animation_id = "ta_1",
+  motion_adjustments = '{"stride": 0.5}', subject_description = "a knight", initial_pose = "standing" }))
+check("ca mode/template", captured.body:find('"mode":"skeleton-v3"', 1, true) ~= nil
+  and captured.body:find('"template_animation_id":"ta_1"', 1, true) ~= nil, captured.body)
+check("ca motion sliders", captured.body:find('"arm_swing":0,"leg_extension":0,"posture":0,"stride":0.5', 1, true) ~= nil, captured.body)
+r = run(mkctx({ character_id = "c", mode = "pixminimax", template_action = "punch",
+  direction_prompts = '{"south": "punch facing south"}', keep_first_frame = true }))
+check("ca template_action", captured.body:find('"template_action":"punch"', 1, true) ~= nil, captured.body)
+check("ca direction_prompts", captured.body:find('"direction_prompts":{"south":"punch facing south"}', 1, true) ~= nil, captured.body)
+check("ca keep_first_frame", captured.body:find('"keep_first_frame":true', 1, true) ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({}))
+check("ca character_id required", r.success == false and http_calls == 0, r.error)
+r = run(mkctx({ character_id = "c", mode = "warp" }))
+check("ca mode guard", r.success == false and r.error:find("must be one of", 1, true) ~= nil, r.error)
+r = run(mkctx({ character_id = "c", template_action = "moonwalk" }))
+check("ca template_action guard", r.success == false, r.error)
+r = run(mkctx({ character_id = "c", frame_count = 2 }))
+check("ca frame_count min 3", r.success == false, r.error)
+r = run(mkctx({ character_id = "c", frame_count = 41 }))
+check("ca frame_count max 40", r.success == false, r.error)
+fixture = { status = 402, json = { detail = "no funds" } }
+r = run(mkctx({ character_id = "c" }))
+check("ca 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
+run = load_cmd("character_animation_create")
+fixture = { status = 200, json = { background_job_ids = { "AN_e" }, directions = { "east" }, animation_group_id = "grp_2" } }
+r = run(mkctx({ character_id = "char_9", animation_group_id = "grp_1", action_description = "running", directions = "east" }))
+check("cac success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("cac url", captured.url == "https://api.pixellab.ai/v2/characters/animations", captured.url)
+check("cac group carry", captured.body:find('"animation_group_id":"grp_1"', 1, true) ~= nil, captured.body)
+check("cac group in data", r.data.animation_group_id == "grp_2", tostring(r.data.animation_group_id))
+http_calls = 0
+r = run(mkctx({}))
+check("cac character_id required", r.success == false and http_calls == 0, r.error)
+fixture = { status = 402, json = { detail = "no funds" } }
+r = run(mkctx({ character_id = "c" }))
+check("cac 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
+-- ---- create object (1 direction) ----------------------------------------------
+run = load_cmd("create_object")
+fixture = { status = 200, json = { background_job_id = "CO1", status = "processing", object_id = "obj_1", n_frames = 1 } }
+r = run(mkctx({ description = "a rusty key" }))
+check("co success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("co object_id carried", r.data.object_id == "obj_1")
+check("co url", captured.url == "https://api.pixellab.ai/v2/create-1-direction-object", captured.url)
+r = run(mkctx({ description = "k", size = 64, view = "top-down", style_images = "ce.png,cn.png",
+  item_descriptions = '["key head", "key shaft"]' }))
+check("co body", captured.body:find('"size":64', 1, true) ~= nil
+  and captured.body:find('"view":"top-down"', 1, true) ~= nil, captured.body)
+check("co style_images array", captured.body:find('"style_images":[{"base64":', 1, true) ~= nil, captured.body)
+check("co item_descriptions", captured.body:find('"item_descriptions":["key head","key shaft"]', 1, true) ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({ description = "k", size = 15 }))
+check("co size min 16", r.success == false and http_calls == 0, r.error)
+r = run(mkctx({ description = "k", size = 257 }))
+check("co size max 256", r.success == false, r.error)
+r = run(mkctx({ description = "k", view = "isometric" }))
+check("co view enum", r.success == false and r.error:find("must be one of", 1, true) ~= nil, r.error)
+r = run(mkctx({ description = "k", item_descriptions = '{"x": 1}' }))
+check("co item_descriptions guard", r.success == false and r.error:find("JSON array of strings", 1, true) ~= nil, r.error)
+fixture = { status = 402, json = { detail = "no funds" } }
+r = run(mkctx({ description = "k" }))
+check("co 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
+-- ---- create object 8 directions -----------------------------------------------
+run = load_cmd("create_object_8_directions")
+fixture = { status = 200, json = { background_job_id = "CO8", status = "processing", object_id = "obj_2" } }
+r = run(mkctx({ description = "a treasure chest", size = 64, view = "low top-down" }))
+check("co8 success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("co8 url", captured.url == "https://api.pixellab.ai/v2/create-8-direction-object", captured.url)
+r = run(mkctx({ description = "c", reference_image = "cf.png" }))
+check("co8 reference", captured.body:find('"reference_image":{"base64":', 1, true) ~= nil, captured.body)
+r = run(mkctx({ description = "c", style_object_id = "obj_1" }))
+check("co8 style_object_id", captured.body:find('"style_object_id":"obj_1"', 1, true) ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({ description = "c", size = 23 }))
+check("co8 size min 24", r.success == false and http_calls == 0, r.error)
+r = run(mkctx({ description = "c", size = 169 }))
+check("co8 size max 168", r.success == false, r.error)
+r = run(mkctx({ description = "c", reference_image = "cf.png", style_image = "ce.png" }))
+check("co8 ref xor style", r.success == false and r.error:find("not both", 1, true) ~= nil, r.error)
+r = run(mkctx({ description = "c", style_object_id = "o", style_image = "ce.png" }))
+check("co8 style xor", r.success == false, r.error)
+fixture = { status = 402, json = { detail = "no funds" } }
+r = run(mkctx({ description = "c" }))
+check("co8 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
+-- ---- create object pro flash --------------------------------------------------
+run = load_cmd("create_object_pro_flash")
+fixture = { status = 202, json = { background_job_id = "COF", status = "processing", object_id = "obj_3" } }
+r = run(mkctx({ description = "a lantern", name = "Lantern", n_directions = 1 }))
+check("cof success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("cof url", captured.url == "https://api.pixellab.ai/v2/create-object-pro-flash", captured.url)
+check("cof n_directions 1", captured.body:find('"n_directions":1', 1, true) ~= nil, captured.body)
+r = run(mkctx({ description = "l", first_frame = "cf.png" }))
+check("cof first_frame", captured.body:find('"first_frame":{"base64":', 1, true) ~= nil, captured.body)
+r = run(mkctx({ description = "l", source_image_id = "img_7" }))
+check("cof source_image_id", captured.body:find('"source_image_id":"img_7"', 1, true) ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({ description = "l", first_frame = "cf.png", source_image_id = "img_7" }))
+check("cof xor guard", r.success == false and http_calls == 0, r.error)
+r = run(mkctx({ description = "l", n_directions = 4 }))
+check("cof n_directions guard", r.success == false and r.error:find("1 or 8", 1, true) ~= nil, r.error)
+fixture = { status = 402, json = { detail = "no funds" } }
+r = run(mkctx({ description = "l" }))
+check("cof 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
 print("")
 if failures == 0 then
   print("test_commands: ALL OK")

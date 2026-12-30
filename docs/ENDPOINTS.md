@@ -450,6 +450,151 @@ All six commands of this section end their result with the standard
 submit receipt (`data.status = "submitted"`, `data.job_id`,
 `data.poll_with`) — then call `job get <job id>`.
 
+## create character — POST /v2/create-character-v3 (job → 200 + job id)
+
+Upstream's recommended entry point: from a south-facing `reference_image`
+(reference mode — generates the other directions) or from scratch off the
+`description` (which doubles as display name).
+
+| param | type | req | notes |
+|---|---|---|---|
+| `description` | string | ✓ | prompt + display name, 1–2000 characters |
+| `reference_image` | path | | south-facing reference (reference mode) |
+| `direction_images` | JSON string | | reference mode only: `{direction: path}`; with `n_directions` 4, east/north/west only |
+| `n_directions` | integer | | 4 or 8 (reference mode) |
+| `image_size` | string("WxH") | | 32–256 each |
+| `view` | enum | | `side` / `low top-down` / `high top-down` |
+| `template_id` | string | | body type for skeleton reconstruction |
+| `name` | string | | display name |
+| `seed` / `no_background` | integer / boolean | | |
+| `outline` / `detail` | string | | from-scratch hints (soft guidance) |
+| `enhance_prompt` | boolean | | auto-expand the description |
+| `paperdoll_base` | boolean | | bare base for the equipment system |
+
+Result `data` carries `character_id` alongside the job id; the character
+lands in your library when the job completes (read it back with 0.4.0's
+`character list`). Cost: ceil(w·h·8 / 65536) generations from a reference;
+1 + ceil(s·s·8 / 65536) (s = max side) from scratch.
+
+## create character pro — POST /v2/create-character-pro (job → 200 + job id)
+
+| param | type | req | notes |
+|---|---|---|---|
+| `description` | string | ✓ | 1–2000 characters |
+| `image_size` | string("WxH") | ✓ | 32–168 each |
+| `method` | enum | | `create_with_style` (default) / `create_from_concept` / `rotate_character` |
+| `reference_image` | path | | max 168×168 (style ref or rotate source) |
+| `concept_image` | path | | max 1024×1024, create_from_concept only |
+| `style_character_id` | string | | your existing character as style reference |
+| `style_description` | string | | ≤2000 |
+| `view` | enum | | `side` / `low top-down` / `high top-down` |
+| `template_id` / `seed` / `no_background` / `target_palette` / `paperdoll_base` | | | |
+
+Cost: dynamic — typically 10–25 generations by output size.
+
+## create character pro flash — POST /v2/create-character-pro-flash (job → 202)
+
+Run `pro flash cost` first. From text (`image_size` defaults 64×64) or from
+an existing south-facing image: `first_frame` (filespace path) XOR
+`source_image_id` (owned library id). Params: `name` (≤200), `view`,
+`seed`, `image_size`, `style_image` + `style_image_size` (+`style_options`
+trait toggles), `target_palette`, `n_directions` (fixed 8), `template_id`
+(mannequin/bear/cat/dog/horse/lion/**custom**), `paperdoll_base`.
+
+## create character 4 directions — POST /v2/create-character-with-4-directions (job → 200 + job id)
+
+| param | type | req | notes |
+|---|---|---|---|
+| `description` | string | ✓ | 1–2000 characters |
+| `image_size` | string("WxH") | ✓ | 16–128 each (canvas runs ~40% larger for animation room) |
+| `view` | enum | | adds `oblique` (max 128×128) to the three views |
+| `text_guidance_scale` | string(number) | | 1–20 |
+| `outline` / `shading` / `detail` | string | | soft hints |
+| `isometric` | boolean | | |
+| `color_image` + `force_colors` | path + boolean | | palette reference |
+| `proportions` | JSON string | | preset `{"name": "chibi"}` (default/chibi/cartoon/stylized/realistic_male/realistic_female/heroic) or custom `{"head_size": 0.5, ...}` |
+| `template_id` | string | | mannequin or the quadrupeds |
+| `directions` | JSON string | | per-direction references you already drew (east/north/west only) |
+| `seed` | integer | | |
+
+`async_mode: true` and `output_type: "dict"` are sent by the command
+(always true for this route).
+
+## character state create — POST /v2/create-character-state (job → 200 + job id)
+
+| param | type | req | notes |
+|---|---|---|---|
+| `character_id` | string | ✓ | the source character |
+| `edit_description` | string | | what the state changes, ≤2000 |
+| `state_name` | string | | ≤100 |
+| `override_frame_size` | string("WxH") | | 32–256, room for big additions (wings, weapons) |
+| `use_color_palette_from_reference` | boolean | | snap edits to the source palette |
+| `no_background` / `paperdoll_base` / `seed` / `target_palette` | | | |
+
+## character animate — POST /v2/animate-character (job → one id per direction)
+
+| param | type | req | notes |
+|---|---|---|---|
+| `character_id` | string | ✓ | from your library |
+| `action_description` | string | | the motion (≤2000) |
+| `animation_name` / `animation_group_id` | string | | name; or extend an existing group |
+| `description` | string | | override the stored description |
+| `mode` | enum | | `skeleton-v3` / `v3` / `pixminimax` / `pro` |
+| `template_animation_id` + `motion_adjustments` | string + JSON | | skeleton-v3 template clip + sliders `{arm_swing, stride, posture, leg_extension}` |
+| `template_action` | enum | | walking/running/full sprinting/idle breathing/punch/high kick/swoop kick/two punch combo/uppercut |
+| `direction_prompts` | JSON string | | v3/pixminimax: `{direction: prompt}` |
+| `frame_count` | integer | | 3–40 |
+| `custom_start_frame` / `end_frame` | path | | v3/pixminimax poses |
+| `keep_first_frame` | boolean | | reference frame becomes frame 0 |
+| `subject_description` / `initial_pose` | string | | pixminimax only (≤1000 / ≤300) |
+| `directions` | csv | | which directions to animate |
+| `isometric` / `color_image` + `force_colors` / `target_palette` / `seed` / `enhance_prompt` | | | |
+
+Result: `data.job_ids` (one per direction), `data.directions` (name → id
+map), `data.animation_group_id`; `data.poll_with` names the first job.
+Cost: 2–4 generations per direction by clip length (3 frames = 2, 4–14 =
+3, 15 = 4) — poll every direction.
+
+## character animation create — POST /v2/characters/animations (job → one id per direction)
+
+The same request schema and result shape as `character animate`; this is
+the route upstream's section text names for adding motion.
+
+## create object — POST /v2/create-1-direction-object (job → 200 + job id)
+
+| param | type | req | notes |
+|---|---|---|---|
+| `description` | string | ✓ | 1–2000 characters |
+| `size` | integer | | square, 16–256 |
+| `view` | enum | | `top-down` / `sidescroller` |
+| `style_images` | csv paths | | style references (max 256×256 each) |
+| `item_descriptions` | JSON string | | per-object descriptions for multi-object sheets |
+| `target_palette` | JSON string | | |
+
+Uses the Pro Tools: 10–25 generations per call by result size. Result
+`data` carries `object_id`.
+
+## create object 8 directions — POST /v2/create-8-direction-object (job → 200 + job id)
+
+| param | type | req | notes |
+|---|---|---|---|
+| `description` | string | ✓ | 1–2000 characters |
+| `size` | integer | | square, 24–168 (below 24 the angles blur) |
+| `view` | enum | | `side` / `low top-down` / `high top-down` |
+| `reference_image` | path | | rotates this exact image |
+| `style_image` / `style_object_id` | path / string | | one style source (image XOR object id) |
+| `target_palette` | JSON string | | |
+
+Uses the Pro Tools: 10–25 generations per call.
+
+## create object pro flash — POST /v2/create-object-pro-flash (job → 202)
+
+Run `pro flash cost` first. Same shape as `create character pro flash`:
+`first_frame` XOR `source_image_id`, `name`, `view`, `seed`, `image_size`,
+`style_image` + `style_image_size` (+`style_options`), `target_palette`,
+and `n_directions` 1 or 8 (default 8; reuse makes one-direction
+finalization free — only rotations charge).
+
 ## balance get — GET /v2/balance
 
 No parameters. Returns `data.balance_usd` (USD credits) plus the full v2 blocks:

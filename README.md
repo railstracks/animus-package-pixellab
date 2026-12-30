@@ -22,6 +22,16 @@ Source of truth: the PixelLab v2 OpenAPI spec at
 | `skeleton estimate custom` | POST `/v2/estimate-custom-skeleton` | Custom rigs (wings/tails) placed on 1–16 frames (job) |
 | `animate skeleton v3` | POST `/v2/animate-with-skeleton-v3` | Pose-driven animation from one frame, 3–15 skeletons (job) |
 | `rotate 8` | POST `/v2/generate-8-rotations-v3` | 8 rotations from one frame, upstream's default (job) |
+| `create character` | POST `/v2/create-character-v3` | Character from reference or scratch, into your library (job) |
+| `create character pro` | POST `/v2/create-character-pro` | Pro character creation: style/concept/rotate (job) |
+| `create character pro flash` | POST `/v2/create-character-pro-flash` | Fast character creation, text or south-facing image (job; 202) |
+| `create character 4 directions` | POST `/v2/create-character-with-4-directions` | 4-direction character (south/east/north/west) (job) |
+| `character state create` | POST `/v2/create-character-state` | Add a state to a library character (job) |
+| `character animate` | POST `/v2/animate-character` | Animate a library character, one job per direction |
+| `character animation create` | POST `/v2/characters/animations` | Add motion via the animations route (same schema) |
+| `create object` | POST `/v2/create-1-direction-object` | One-direction object into your library (job) |
+| `create object 8 directions` | POST `/v2/create-8-direction-object` | 8-direction object from text/reference/style (job) |
+| `create object pro flash` | POST `/v2/create-object-pro-flash` | Fast object creation, 1 or 8 directions (job; 202) |
 | `rotate 8 pro` | POST `/v2/generate-8-rotations-v2` | Pro 8-direction set: rotate/style/concept (job; 32–168px) |
 | `balance get` | GET `/v2/balance` | USD credits + subscription generations |
 | `create pixen` | POST `/v2/create-image-pixen` | Fast text → pixel art (÷4 sizes, up to 768px; area ≤ 512×512) |
@@ -83,6 +93,12 @@ The commands compose into full asset pipelines:
   Wings/tails/extra legs: `skeleton estimate custom` returns the rig +
   per-frame skeletons (in `job get`'s `data.result`), which feed
   `animate skeleton v3`'s `rig` / `first_frame_keypoints` / `keypoints`.
+- **Persistent game cast (library routes):** `create character` (reference
+  or scratch) builds an 8-direction character in your account library —
+  then `character state create` dresses/wounds/ages them and
+  `character animate` clips every direction off their own skeleton. The
+  same flow exists for props: `create object` / `create object 8
+  directions` / `create object pro flash`.
 
 ## Cost model
 

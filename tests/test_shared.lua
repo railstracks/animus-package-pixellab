@@ -551,6 +551,159 @@ do
   check("direction_images missing file", select(1, shared.parse_direction_images(ctxT, '{"east": "nope.png"}', "direction_images")) == nil, true)
   check("direction_images bad value", select(1, shared.parse_direction_images(ctxT, '{"east": 5}', "direction_images")) == nil, true)
 
+  -- #7 helpers: parse_direction_map / parse_direction_list /
+  -- parse_direction_prompts / build_animate_body / apply_pro_flash_style /
+  -- parse_proportions
+  local ctx7 = { fs = { read = function(p)
+    if p == "d.png" then return "DD" end
+    return nil, "not found"
+  end } }
+  local dm, dmerr = shared.parse_direction_map(ctx7,
+    '{"north": "d.png"}', "direction_images", { north = true, west = true })
+  check("direction_map ok", dm ~= nil and dm.north ~= nil, true)
+  check("direction_map path read", dm ~= nil and dm.north.base64 == "B64DD", true)
+  check("direction_map allowed-gate", select(1, shared.parse_direction_map(ctx7, '{"south": "d.png"}', "direction_images", { north = true })) == nil, true)
+  check("direction_map nil-allowed = any direction", select(1, shared.parse_direction_map(ctx7, '{"south-west": "d.png"}', "direction_images", nil)) ~= nil, true)
+  check("direction_map bad dir key", select(1, shared.parse_direction_map(ctx7, '{"nort": "d.png"}', "direction_images", nil)) == nil, true)
+  check("direction_map empty", select(1, shared.parse_direction_map(ctx7, "{}", "direction_images", nil)) == nil, true)
+
+  check("direction_list ok", (function()
+    local d, e = shared.parse_direction_list("south, north-east ,west", "directions")
+    return d ~= nil and #d == 3 and d[2] == "north-east"
+  end)(), true)
+  check("direction_list bad member", select(1, shared.parse_direction_list("south,up", "directions")) == nil, true)
+  check("direction_list required", select(1, shared.parse_direction_list(nil, "directions")) == nil, true)
+
+  local dp = shared.parse_direction_prompts('{"south": "walk", "north": "run"}', "direction_prompts")
+  check("direction_prompts ok", dp ~= nil and dp.south == "walk" and dp.north == "run", true)
+  check("direction_prompts bad dir", select(1, shared.parse_direction_prompts('{"down": "x"}', "d")) == nil, true)
+  check("direction_prompts empty value", select(1, shared.parse_direction_prompts('{"south": ""}', "d")) == nil, true)
+
+  -- build_animate_body: full pass-through (run inside the real-decoder
+  -- stub; the legacy pipe stub cannot decode the JSON needles)
+  json.decode_safe = function(s)
+    if type(s) ~= "string" or s == "" then return nil end
+    local ok, val = pcall(function()
+      local pos = 1
+      local function skip() pos = s:match("^%s*()", pos) end
+      local parse_val
+      local function parse_string()
+        pos = pos + 1
+        local out = {}
+        while true do
+          local c = s:sub(pos, pos)
+          if c == '"' then pos = pos + 1 break end
+          if c == "\\" then
+            local n = s:sub(pos + 1, pos + 1)
+            local map = { ['"'] = '"', ["\\"] = "\\", ["/"] = "/" }
+            out[#out + 1] = map[n] or n
+            pos = pos + 2
+          else
+            out[#out + 1] = c
+            pos = pos + 1
+          end
+        end
+        return table.concat(out)
+      end
+      parse_val = function()
+        skip()
+        local c = s:sub(pos, pos)
+        if c == "{" then
+          pos = pos + 1
+          local obj = {}
+          skip()
+          if s:sub(pos, pos) == "}" then pos = pos + 1 return obj end
+          while true do
+            skip()
+            local k = parse_string()
+            skip()
+            pos = pos + 1
+            obj[k] = parse_val()
+            skip()
+            local d = s:sub(pos, pos)
+            pos = pos + 1
+            if d == "}" then break end
+          end
+          return obj
+        elseif c == "[" then
+          pos = pos + 1
+          local arr = {}
+          skip()
+          if s:sub(pos, pos) == "]" then pos = pos + 1 return arr end
+          while true do
+            arr[#arr + 1] = parse_val()
+            skip()
+            local d = s:sub(pos, pos)
+            pos = pos + 1
+            if d == "]" then break end
+          end
+          return arr
+        elseif c == '"' then
+          return parse_string()
+        elseif s:sub(pos, pos + 3) == "true" then pos = pos + 4 return true
+        elseif s:sub(pos, pos + 4) == "false" then pos = pos + 5 return false
+        elseif s:sub(pos, pos + 3) == "null" then pos = pos + 4 return nil
+        else
+          local num = s:match("^%-?%d+%.?%d*[eE]?[+-]?%d*", pos)
+          pos = pos + #num
+          return tonumber(num)
+        end
+      end
+      return parse_val()
+    end)
+    if ok then return val end
+    return nil
+  end
+  local ab, aberr = shared.build_animate_body(ctx7, {
+    mode = "skeleton-v3", template_action = "walking",
+    motion_adjustments = '{"arm_swing": 0.5, "stride": -1}',
+    direction_prompts = '{"south": "walk south"}',
+    frame_count = 8, directions = "south,north", seed = 3,
+    target_palette = '{"max_colors": 16}',
+    text_guidance_scale = "12.5", enhance_prompt = true,
+    subject_description = "a knight", initial_pose = "standing"
+  })
+  check("animate_body ok", ab ~= nil, true)
+  check("animate_body mode", ab ~= nil and ab.mode == "skeleton-v3", true)
+  check("animate_body motion", ab ~= nil and ab.motion_adjustments.arm_swing == 0.5 and ab.motion_adjustments.stride == -1, true)
+  check("animate_body prompts", ab ~= nil and ab.direction_prompts.south == "walk south", true)
+  check("animate_body frames", ab ~= nil and ab.frame_count == 8, true)
+  check("animate_body dirs", ab ~= nil and ab.directions[1] == "south" and ab.directions[2] == "north", true)
+  check("animate_body palette", ab ~= nil and ab.target_palette.max_colors == 16, true)
+  check("animate_body tgs", ab ~= nil and ab.text_guidance_scale == 12.5, true)
+  check("animate_body flags", ab ~= nil and ab.enhance_prompt == true, true)
+  local ab2 = shared.build_animate_body(ctx7, { mode = "bogus", frame_count = 5 })
+  check("animate_body mode guard", ab2 == nil, true)
+  local ab3 = shared.build_animate_body(ctx7, { frame_count = 2 })
+  check("animate_body frame min", ab3 == nil, true)
+  local ab4 = shared.build_animate_body(ctx7, { frame_count = 41 })
+  check("animate_body frame max", ab4 == nil, true)
+  local ab5 = shared.build_animate_body(ctx7, { text_guidance_scale = "21" })
+  check("animate_body tgs guard", ab5 == nil, true)
+  local ab6 = shared.build_animate_body(ctx7, { directions = "south,diag" })
+  check("animate_body dir guard", ab6 == nil, true)
+  local ab7 = shared.build_animate_body(ctx7, { template_action = "moonwalk" })
+  check("animate_body template_action guard", ab7 == nil, true)
+
+  -- apply_pro_flash_style (shared by both pro-flash commands; #4 shape)
+  local fb = {}
+  local fs_ok, fs_err = shared.apply_pro_flash_style(ctx7,
+    { style_image = "d.png", style_image_size = "64x64", style_options = '{"outline": true}' }, fb)
+  check("proflash style ok", fs_ok == true and fb.style_image ~= nil and fb.style_image.size.width == 64, true)
+  check("proflash style options", fb.style_options ~= nil and fb.style_options.outline == true and fb.style_options.color_palette == false, true)
+  local fb2 = {}
+  check("proflash style size required", select(1, shared.apply_pro_flash_style(ctx7, { style_image = "d.png" }, fb2)) == nil, true)
+  check("proflash style missing file", select(1, shared.apply_pro_flash_style(ctx7, { style_image = "no.png", style_image_size = "64x64" }, fb2)) == nil, true)
+
+  -- parse_proportions (preset / custom / guards)
+  local pp = shared.parse_proportions('{"name": "chibi"}', "proportions")
+  check("proportions preset", pp ~= nil and pp.type == "preset" and pp.name == "chibi", true)
+  local pc = shared.parse_proportions('{"head_size": 0.25, "legs_length": 0.75}', "proportions")
+  check("proportions custom", pc ~= nil and pc.type == "custom" and pc.head_size == 0.25, true)
+  check("proportions bad preset", select(1, shared.parse_proportions('{"name": "giant"}', "p")) == nil, true)
+  check("proportions empty", select(1, shared.parse_proportions('{"foo": 1}', "p")) == nil, true)
+  check("proportions bad json", select(1, shared.parse_proportions("BAD{", "p")) == nil, true)
+
   json.decode_safe = saved_ds
 end
 
