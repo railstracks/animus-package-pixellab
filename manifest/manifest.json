@@ -3,7 +3,7 @@
   "name": "pixellab",
   "version": "0.1.4",
   "display_name": "PixelLab",
-  "description": "PixelLab pixel-art generation API — text-to-image (Pixflux), style transfer (Bitforge), animation (skeleton + text), rotation, inpainting, skeleton estimation. Images flow through the package filespace: inputs are paths to files (usually outputs of earlier calls), outputs are written as PNG files and returned as paths.",
+  "description": "PixelLab pixel-art generation API \u2014 text-to-image (Pixflux), style transfer (Bitforge), animation (skeleton + text), rotation, inpainting, skeleton estimation. Images flow through the package filespace: inputs are paths to files (usually outputs of earlier calls), outputs are written as PNG files and returned as paths.",
   "keywords": [
     "pixellab",
     "pixel art",
@@ -224,7 +224,7 @@
     {
       "name": "animate skeleton",
       "kind": "action",
-      "description": "Generate 4-frame animation windows from skeleton poses (Animate with skeleton). Width and height each from 16/32/64/128/256. skeleton_keypoints: JSON array of EXACTLY 3 frames of keypoints (as returned by 'skeleton estimate') — the model is a 3-frame window; pass consecutive pose frames. reference_image is the character on a transparent background (filespace path). Output: 4 PNG files (flat names <base>_f1..f4). Upstream note (v2): animate-with-skeleton is the older three-frame engine; the v3 engine draws every frame from one reference image along one skeleton per frame.",
+      "description": "Generate 4-frame animation windows from skeleton poses (Animate with skeleton). Width and height each from 16/32/64/128/256. skeleton_keypoints: JSON array of EXACTLY 3 frames of keypoints (as returned by 'skeleton estimate') \u2014 the model is a 3-frame window; pass consecutive pose frames. reference_image is the character on a transparent background (filespace path). Output: 4 PNG files (flat names <base>_f1..f4). Upstream note (v2): animate-with-skeleton is the older three-frame engine; the v3 engine \u2014 drawing every frame from one reference image along one skeleton per frame, 3-15 frames \u2014 is 'animate skeleton v3'.",
       "parameters": {
         "width": {
           "type": "integer",
@@ -380,7 +380,7 @@
     {
       "name": "rotate",
       "kind": "action",
-      "description": "Rotate a character or object: turn it between camera views (from_view/to_view) and directions (from_direction/to_direction), or by degrees (view_change/direction_change). Width/height each from 16/32/64/128. from_image required (filespace path); mask_image (optional) requires init_image. Output: one PNG file (flat name: rotate-<timestamp>_s<seed>.png, or your filename).",
+      "description": "Rotate a character or object: turn it between camera views (from_view/to_view) and directions (from_direction/to_direction), or by degrees (view_change/direction_change). Width/height each from 16/32/64/128. from_image required (filespace path); mask_image (optional) requires init_image. Output: one PNG file (flat name: rotate-<timestamp>_s<seed>.png, or your filename). For 8-direction sets, 'rotate 8' (v3 engine) is upstream's recommended default.",
       "parameters": {
         "from_image": {
           "type": "string",
@@ -548,7 +548,7 @@
     {
       "name": "skeleton estimate",
       "kind": "action",
-      "description": "Estimate the skeleton of a character image: returns 18 labeled keypoints (with z_index for depth ordering) to edit and feed back into 'animate skeleton'. Input image is a filespace path (character on a transparent background); size 16-256 per side. No image output — keypoints come back as data.",
+      "description": "Estimate the skeleton of a character image: returns 18 labeled keypoints (with z_index for depth ordering) to edit and feed back into 'animate skeleton' or 'animate skeleton v3' (drop-in: same 0-1 x/y scale). Input image is a filespace path (character on a transparent background); size 16-256 per side. No image output \u2014 keypoints come back as data. For rigs of any shape (wings, tails, extra legs) use 'skeleton estimate custom'.",
       "parameters": {
         "image": {
           "type": "string",
@@ -556,6 +556,230 @@
         }
       },
       "script_file": "scripts/skeleton_estimate.lua"
+    },
+    {
+      "name": "skeleton estimate custom",
+      "kind": "action",
+      "description": "Estimate a custom skeleton (wings, tails, weapons, extra legs) and place it on 1-16 frames (all the same size, up to 256x256): POST /v2/estimate-custom-skeleton. Pass a previously estimated rig (edited or not) via rig + reference_image + reference_keypoints to reuse it; otherwise a rig is built on the first image and placed on the rest. Answers 200 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed. The completed result is skeleton DATA, not files: job get prints it in data.result (rig, kind, frames). Cost: 1 generation per 8 frames started (1-8 = 1, 9-16 = 2).",
+      "parameters": {
+        "images": {
+          "type": "string",
+          "required": true,
+          "description": "filespace paths of the frames (1-16, comma-separated, all the same size, up to 256x256)"
+        },
+        "direction": {
+          "type": "string",
+          "required": true,
+          "description": "north/north-east/east/south-east/south/south-west/west/north-west"
+        },
+        "view": {
+          "type": "string",
+          "required": false,
+          "description": "side/low top-down/high top-down"
+        },
+        "description": {
+          "type": "string",
+          "required": false,
+          "description": "what the sprite is, a short phrase, max 500 characters"
+        },
+        "action": {
+          "type": "string",
+          "required": false,
+          "description": "what it will be animated doing, max 200 characters"
+        },
+        "rig": {
+          "type": "string",
+          "required": false,
+          "description": "JSON array of joints to reuse: [{\"name\":..., \"parent\":null-or-parent-name, \"side\":\"near|mid|far\", \"estimate\":humanoid-joint-or-null}, ...]; 2-64 joints, parents listed first, exactly one root"
+        },
+        "reference_image": {
+          "type": "string",
+          "required": false,
+          "description": "with rig: filespace path of the frame the rig is already placed on"
+        },
+        "reference_keypoints": {
+          "type": "string",
+          "required": false,
+          "description": "with rig + reference_image: JSON array of points (x, y, label) placing every joint on that frame"
+        }
+      },
+      "script_file": "scripts/skeleton_estimate_custom.lua"
+    },
+    {
+      "name": "animate skeleton v3",
+      "kind": "action",
+      "description": "Pose-driven animation with the v3 engine (animate-with-skeleton-v3): every frame is drawn from ONE reference image (first_frame, up to 256x256) along one skeleton per frame. description = what the character LOOKS like (noun phrase); action = the motion's short label. The motion comes from keypoints (JSON array of one skeleton per frame) OR write_motion_frames (3-15, or 1-15 with a rig) - exactly one of the two; with write_motion_frames the finished job also returns the drawn skeletons so you can edit and resend them. 3-15 frames. Upstream note (v2): animate-with-skeleton is the older three-frame engine; the v3 engine is this route. Answers 200 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed. Cost: by generation time on frame count (3 frames = 2, 8 = 3, 15 = 4) - prefer one long clip.",
+      "parameters": {
+        "first_frame": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path of the reference frame (up to 256x256)"
+        },
+        "first_frame_keypoints": {
+          "type": "string",
+          "required": true,
+          "description": "JSON array of points: the skeleton of the pose first_frame is IN - all 18 humanoid joints, or every joint of your rig"
+        },
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "what the character LOOKS like, a noun phrase"
+        },
+        "action": {
+          "type": "string",
+          "required": true,
+          "description": "the motion's short label, e.g. 'walk', 'attack'"
+        },
+        "direction": {
+          "type": "string",
+          "required": true,
+          "description": "north/north-east/east/south-east/south/south-west/west/north-west"
+        },
+        "view": {
+          "type": "string",
+          "required": false,
+          "description": "side/low top-down/high top-down"
+        },
+        "keypoints": {
+          "type": "string",
+          "required": false,
+          "description": "JSON array of frames (one skeleton per frame, every joint each) - the motion; OR use write_motion_frames"
+        },
+        "write_motion_frames": {
+          "type": "integer",
+          "required": false,
+          "description": "instead of keypoints: have the motion written for you from action, this many frames (3-15; 1-15 with a rig)"
+        },
+        "rig": {
+          "type": "string",
+          "required": false,
+          "description": "JSON array of joints (2-64, parents first, one root) for custom skeletons instead of the 18 humanoid joints - from 'skeleton estimate custom'"
+        },
+        "template_id": {
+          "type": "string",
+          "required": false,
+          "description": "mannequin/bear/cat/dog/horse/lion: the body a joint's missing depth is taken from"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false,
+          "description": "0 for random"
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false
+        }
+      },
+      "script_file": "scripts/animate_skeleton_v3.lua"
+    },
+    {
+      "name": "rotate 8",
+      "kind": "action",
+      "description": "Generate 8 directional rotations from one reference frame with the v3 engine (generate-8-rotations-v3), upstream's recommended default ('try v3 first'). Frames up to 256x256. Sprites you already drew for other directions ride along in direction_images (a JSON object: direction = filespace path, never first_frame_direction itself); the rotation draws only the missing directions to match and returns yours unchanged. Frames come back clockwise from first_frame_direction (default south). Answers 200 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
+      "parameters": {
+        "first_frame": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path of the reference frame (up to 256x256)"
+        },
+        "first_frame_direction": {
+          "type": "string",
+          "required": false,
+          "description": "which way first_frame faces (default south)"
+        },
+        "direction_images": {
+          "type": "string",
+          "required": false,
+          "description": "JSON object {\"south-east\": \"path.png\", ...}: sprites already drawn for other directions (not first_frame_direction)"
+        },
+        "view": {
+          "type": "string",
+          "required": false,
+          "description": "side/low top-down/high top-down"
+        },
+        "description": {
+          "type": "string",
+          "required": false,
+          "description": "subject description improving rotation consistency, max 2000 characters"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false,
+          "description": "0 for random"
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false
+        }
+      },
+      "script_file": "scripts/rotate_8.lua"
+    },
+    {
+      "name": "rotate 8 pro",
+      "kind": "action",
+      "description": "Generate 8 rotations with the Pro engine (generate-8-rotations-v2, answers 202): method rotate_character rotates an existing sprite (reference_image + reference_size, max 168x168), create_with_style creates a new character from description, create_from_concept works from concept art (concept_image + concept_size, max 1024x1024). Canvas image_size 32-168 per side. Answers 200 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed. Output: 8 frames clockwise from south (south, south-west, west, north-west, north, north-east, east, south-east).",
+      "parameters": {
+        "image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\", 32-168 each"
+        },
+        "method": {
+          "type": "string",
+          "required": false,
+          "description": "rotate_character (default) / create_with_style / create_from_concept"
+        },
+        "reference_image": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path to rotate (rotate_character) or style reference (create_with_style)"
+        },
+        "reference_size": {
+          "type": "string",
+          "required": false,
+          "description": "reference_image's true pixel size, \"WxH\" 1-168 each - required with reference_image"
+        },
+        "concept_image": {
+          "type": "string",
+          "required": false,
+          "description": "concept art filespace path (only for create_from_concept)"
+        },
+        "concept_size": {
+          "type": "string",
+          "required": false,
+          "description": "concept_image's true pixel size, \"WxH\" 1-1024 each - required with concept_image"
+        },
+        "description": {
+          "type": "string",
+          "required": false,
+          "description": "character/item description, max 2000 characters (required for create_with_style)"
+        },
+        "style_description": {
+          "type": "string",
+          "required": false,
+          "description": "visual style description, max 500 characters"
+        },
+        "view": {
+          "type": "string",
+          "required": false,
+          "description": "side/low top-down/high top-down"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false,
+          "description": "0 for random"
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false
+        },
+        "target_palette": {
+          "type": "string",
+          "required": false,
+          "description": "JSON {\"colors\": [...], \"name\": ..., \"max_colors\": n}"
+        }
+      },
+      "script_file": "scripts/rotate_8_pro.lua"
     },
     {
       "name": "balance get",
@@ -566,7 +790,7 @@
     {
       "name": "job get",
       "kind": "action",
-      "description": "Check the status and result of a background job (job_id from a submit result's data.job_id). While processing: returns data.id/status/created_at/last_response (queue position and wait estimate when upstream provides them) with meta.note 'still running — call job get again'; never loops and never sleeps. Completed: returns the job's result in data.last_response and, when the result carries images, writes them to the filespace and returns data.files. Failed: the job's error text surfaces in meta.error and meta.note.",
+      "description": "Check the status and result of a background job (job_id from a submit result's data.job_id). While processing: returns data.id/status/created_at/last_response (queue position and wait estimate when upstream provides them) with meta.note 'still running \u2014 call job get again'; never loops and never sleeps. Completed: returns the job's result in data.last_response and, when the result carries images, writes them to the filespace and returns data.files. Failed: the job's error text surfaces in meta.error and meta.note.",
       "parameters": {
         "job_id": {
           "type": "string",
@@ -590,7 +814,7 @@
     {
       "name": "upload",
       "kind": "action",
-      "description": "Upload an image (PNG, JPEG or any image format Pillow reads) for other tools to reference: free — no generation runs, nothing charged. Takes a filespace path; returns the ref to pass wherever a tool takes an image URL, plus upload_id, dimensions, n_frames (for animations, kept intact) and expiry (upstream deletes uploads after 3 days; hidden after expires_in_days). Optional ticket: upload via an MCP get_upload_url ticket — authorised by the ticket, 15-minute validity.",
+      "description": "Upload an image (PNG, JPEG or any image format Pillow reads) for other tools to reference: free \u2014 no generation runs, nothing charged. Takes a filespace path; returns the ref to pass wherever a tool takes an image URL, plus upload_id, dimensions, n_frames (for animations, kept intact) and expiry (upstream deletes uploads after 3 days; hidden after expires_in_days). Optional ticket: upload via an MCP get_upload_url ticket \u2014 authorised by the ticket, 15-minute validity.",
       "parameters": {
         "image": {
           "type": "string",
@@ -666,7 +890,7 @@
     {
       "name": "create pro flash",
       "kind": "action",
-      "description": "One native pixel-art image with the Pro Flash engine, optional left-box style image and target palette (beta). Five image generation units provisionally — run 'pro flash cost' first when the size is unusual. Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
+      "description": "One native pixel-art image with the Pro Flash engine, optional left-box style image and target palette (beta). Five image generation units provisionally \u2014 run 'pro flash cost' first when the size is unusual. Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
       "parameters": {
         "description": {
           "type": "string",
@@ -695,12 +919,12 @@
         "style_options": {
           "type": "string",
           "required": false,
-          "description": "JSON object string of trait toggles: {\"color_palette\": bool, \"outline\": bool, \"detail\": bool, \"shading\": bool} — which visual traits to copy from the style image"
+          "description": "JSON object string of trait toggles: {\"color_palette\": bool, \"outline\": bool, \"detail\": bool, \"shading\": bool} \u2014 which visual traits to copy from the style image"
         },
         "target_palette": {
           "type": "string",
           "required": false,
-          "description": "beta — JSON object string: {\"colors\": [2-256 hex colours like \"#1a2b3c\"], \"name\": optional (max 100 chars), \"max_colors\": optional 2-64, \"smart\": optional boolean (beta: single images only)}; validated before the call"
+          "description": "beta \u2014 JSON object string: {\"colors\": [2-256 hex colours like \"#1a2b3c\"], \"name\": optional (max 100 chars), \"max_colors\": optional 2-64, \"smart\": optional boolean (beta: single images only)}; validated before the call"
         },
         "seed": {
           "type": "integer",
@@ -710,7 +934,7 @@
         "project_id": {
           "type": "string",
           "required": false,
-          "description": "uuid — attach the result to a Pro Flash project"
+          "description": "uuid \u2014 attach the result to a Pro Flash project"
         }
       },
       "script_file": "scripts/create_pro_flash.lua"
@@ -771,7 +995,7 @@
         "target_palette": {
           "type": "string",
           "required": false,
-          "description": "beta — JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
+          "description": "beta \u2014 JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
         }
       },
       "script_file": "scripts/generate_pro.lua"
@@ -779,7 +1003,7 @@
     {
       "name": "generate style",
       "kind": "action",
-      "description": "Generate in the style of 1-4 reference images (generate-with-style-v2). image_size is REMOVED upstream — the style images' dimensions drive the output size. Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
+      "description": "Generate in the style of 1-4 reference images (generate-with-style-v2). image_size is REMOVED upstream \u2014 the style images' dimensions drive the output size. Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
       "parameters": {
         "description": {
           "type": "string",
@@ -812,7 +1036,7 @@
         "target_palette": {
           "type": "string",
           "required": false,
-          "description": "beta — JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
+          "description": "beta \u2014 JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
         }
       },
       "script_file": "scripts/generate_style.lua"
@@ -985,7 +1209,7 @@
         "target_palette": {
           "type": "string",
           "required": false,
-          "description": "beta — JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
+          "description": "beta \u2014 JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
         },
         "seed": {
           "type": "integer",
@@ -1012,7 +1236,7 @@
         "target_palette": {
           "type": "string",
           "required": false,
-          "description": "beta — JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
+          "description": "beta \u2014 JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
         },
         "seed": {
           "type": "integer",
@@ -1021,7 +1245,7 @@
         "project_id": {
           "type": "string",
           "required": false,
-          "description": "uuid — attach the result to a Pro Flash project"
+          "description": "uuid \u2014 attach the result to a Pro Flash project"
         }
       },
       "script_file": "scripts/image_to_pixelart_pro_flash.lua"
@@ -1124,7 +1348,7 @@
         "target_palette": {
           "type": "string",
           "required": false,
-          "description": "beta — JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}; shared by all frames"
+          "description": "beta \u2014 JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}; shared by all frames"
         }
       },
       "script_file": "scripts/animate_text_pro.lua"
@@ -1132,7 +1356,7 @@
     {
       "name": "animate pixminimax",
       "kind": "action",
-      "description": "Long-clip text animation (animate-pixminimax): up to 40 frames (multiple of 4) at any size up to 256x256, priced by generation time — 64x64 at 4/8/16/40 frames = 1/1/2/6 generations. Optional end pose (motion generated between the two frames), subject/pose caption fields the model reads, and prompt enhancement (+0.05 generations; the expanded caption comes back in the job result). Answers 200 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
+      "description": "Long-clip text animation (animate-pixminimax): up to 40 frames (multiple of 4) at any size up to 256x256, priced by generation time \u2014 64x64 at 4/8/16/40 frames = 1/1/2/6 generations. Optional end pose (motion generated between the two frames), subject/pose caption fields the model reads, and prompt enhancement (+0.05 generations; the expanded caption comes back in the job result). Answers 200 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
       "parameters": {
         "first_frame": {
           "type": "string",
@@ -1233,7 +1457,7 @@
         "target_palette": {
           "type": "string",
           "required": false,
-          "description": "beta — JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
+          "description": "beta \u2014 JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
         }
       },
       "script_file": "scripts/animation_edit.lua"
@@ -1241,7 +1465,7 @@
     {
       "name": "animation interpolate",
       "kind": "action",
-      "description": "Keyframe-to-keyframe interpolation (interpolation-v2): first and last frame in, the frames between out (e.g. 'morphing', 'powering up'). COST QUIRK — the keyframes decide the cost, not image_size: 10 generations up to 128px, 15 for 129-170, 25 for 171+; image_size is bounded 16-128 while a keyframe's size is not, so a 256x256 pair reports image_size 128x128 and still costs 25. Charged at completion: a failed job costs nothing. Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
+      "description": "Keyframe-to-keyframe interpolation (interpolation-v2): first and last frame in, the frames between out (e.g. 'morphing', 'powering up'). COST QUIRK \u2014 the keyframes decide the cost, not image_size: 10 generations up to 128px, 15 for 129-170, 25 for 171+; image_size is bounded 16-128 while a keyframe's size is not, so a 256x256 pair reports image_size 128x128 and still costs 25. Charged at completion: a failed job costs nothing. Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
       "parameters": {
         "start_image": {
           "type": "string",
@@ -1256,7 +1480,7 @@
         "keyframe_size": {
           "type": "string",
           "required": true,
-          "description": "\"WxH\" of both keyframes — NOT bounded by image_size; the cost tier follows this size"
+          "description": "\"WxH\" of both keyframes \u2014 NOT bounded by image_size; the cost tier follows this size"
         },
         "action": {
           "type": "string",
@@ -1279,7 +1503,7 @@
         "target_palette": {
           "type": "string",
           "required": false,
-          "description": "beta — JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
+          "description": "beta \u2014 JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
         }
       },
       "script_file": "scripts/animation_interpolate.lua"
@@ -1330,7 +1554,7 @@
         "target_palette": {
           "type": "string",
           "required": false,
-          "description": "beta — JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
+          "description": "beta \u2014 JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
         }
       },
       "script_file": "scripts/transfer_outfit.lua"

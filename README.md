@@ -19,6 +19,10 @@ Source of truth: the PixelLab v2 OpenAPI spec at
 | `rotate` | POST `/v2/rotate` | Turn a character between views/directions |
 | `inpaint` | POST `/v2/inpaint` | Mask-guided editing |
 | `skeleton estimate` | POST `/v2/estimate-skeleton` | Image → 18 labeled keypoints |
+| `skeleton estimate custom` | POST `/v2/estimate-custom-skeleton` | Custom rigs (wings/tails) placed on 1–16 frames (job) |
+| `animate skeleton v3` | POST `/v2/animate-with-skeleton-v3` | Pose-driven animation from one frame, 3–15 skeletons (job) |
+| `rotate 8` | POST `/v2/generate-8-rotations-v3` | 8 rotations from one frame, upstream's default (job) |
+| `rotate 8 pro` | POST `/v2/generate-8-rotations-v2` | Pro 8-direction set: rotate/style/concept (job; 32–168px) |
 | `balance get` | GET `/v2/balance` | USD credits + subscription generations |
 | `create pixen` | POST `/v2/create-image-pixen` | Fast text → pixel art (÷4 sizes, up to 768px; area ≤ 512×512) |
 | `create pro flash` | POST `/v2/create-image-pro-flash` | Pro Flash native pixel-art image (job; ~5 generations provisional) |
@@ -68,11 +72,17 @@ The commands compose into full asset pipelines:
 - **Walk cycle from scratch:** `generate pixflux` (character, transparent
   background) → `skeleton estimate` → edit the 3 pose frames →
   `animate skeleton` (repeat with the next 3-frame window, chaining frames
-  via `init_images`) → `inpaint` fixes → `rotate` for the other facings.
+  via `init_images`) — or the v3 way: one frame + one skeleton per frame
+  via `animate skeleton v3` (`write_motion_frames` writes the motion for
+  you) → `inpaint` fixes → `rotate` for a single turn, `rotate 8` for the
+  full 8-direction set.
 - **Style-matched enemy set:** one `generate pixflux` hero as the
   `style_image`, then `generate bitforge` per enemy.
 - **Rigging assist:** `skeleton estimate` gives z-ordered keypoints; the same
   JSON feeds `animate skeleton` and bitforge's `skeleton_keypoints`.
+  Wings/tails/extra legs: `skeleton estimate custom` returns the rig +
+  per-frame skeletons (in `job get`'s `data.result`), which feed
+  `animate skeleton v3`'s `rig` / `first_frame_keypoints` / `keypoints`.
 
 ## Cost model
 

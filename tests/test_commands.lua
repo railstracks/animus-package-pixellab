@@ -917,6 +917,190 @@ fixture = { status = 422, json = { detail = "bad frames" } }
 r = run(mkctx({ reference_image = "kf1.png", reference_image_size = "64x64", frames = "a1.png,a2.png", frame_size = "32x32", image_size = "64x64" }))
 check("outfit 422 mapped", r.success == false and r.http_status == 422, r.error)
 
+-- ---- skeleton estimate custom -----------------------------------------------
+run = load_cmd("skeleton_estimate_custom")
+seed_file("f1.png", "F1"); seed_file("f2.png", "F2")
+seed_file("ref.png", "REF"); seed_file("d1.png", "D1"); seed_file("c.png", "C")
+fixture = { status = 200, json = { background_job_id = "ECS", status = "processing", usage = { generations = 1 } } }
+local RIG_OK = '[{"name":"root","parent":null,"side":"mid"},{"name":"tail","parent":"root","side":"mid"}]'
+r = run(mkctx({ images = "f1.png,f2.png", direction = "south" }))
+check("estc success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("estc job id", r.data.job_id == "ECS")
+check("estc poll_with", r.data.poll_with == "job get ECS")
+check("estc url", captured.url == "https://api.pixellab.ai/v2/estimate-custom-skeleton", captured.url)
+check("estc body images", captured.body:find('"images":[{"base64":', 1, true) ~= nil, captured.body)
+check("estc body direction", captured.body:find('"direction":"south"', 1, true) ~= nil, captured.body)
+r = run(mkctx({ images = "f1.png,f2.png", direction = "east", view = "low top-down",
+  description = "red dragon with bat wings", action = "flap",
+  rig = RIG_OK, reference_image = "ref.png", reference_keypoints = '[{"x":0.5,"y":0.5,"label":"root"}]' }))
+check("estc opts body", captured.body:find('"view":"low top-down"', 1, true) ~= nil
+  and captured.body:find('"description":"red dragon with bat wings"', 1, true) ~= nil
+  and captured.body:find('"action":"flap"', 1, true) ~= nil, captured.body)
+check("estc rig in body", captured.body:find('"rig":[{"name":"root","side":"mid"},{"name":"tail","parent":"root","side":"mid"}]', 1, true) ~= nil, captured.body)
+check("estc reference object", captured.body:find('"reference":{"image":{"base64":', 1, true) ~= nil
+  and captured.body:find('"keypoints":[{"label":"root","x":0.5,"y":0.5}]', 1, true) ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({ images = "f1.png,f2.png" }))
+check("estc direction required", r.success == false and http_calls == 0, r.error)
+r = run(mkctx({ direction = "south" }))
+check("estc images required", r.success == false and r.error:find("images required", 1, true) ~= nil, r.error)
+r = run(mkctx({ images = "f1.png,f2.png", direction = "south", view = "diagonal" }))
+check("estc view enum guard", r.success == false and r.error:find("must be one of") ~= nil, r.error)
+r = run(mkctx({ images = "f1.png,f2.png", direction = "south", rig = RIG_OK }))
+check("estc rig needs reference_image", r.success == false and r.error:find("reference_image required with rig", 1, true) ~= nil, r.error)
+r = run(mkctx({ images = "f1.png,f2.png", direction = "south", reference_image = "ref.png" }))
+check("estc reference needs both", r.success == false and r.error:find("together", 1, true) ~= nil, r.error)
+r = run(mkctx({ images = "f1.png,f2.png", direction = "south", rig = '[{"name":"a","parent":null,"side":"mid"}]' }))
+check("estc rig min joints", r.success == false and r.error:find("2-64", 1, true) ~= nil, r.error)
+r = run(mkctx({ images = "f1.png,f2.png", direction = "south", description = string.rep("x", 501) }))
+check("estc description max 500", r.success == false and r.error:find("500", 1, true) ~= nil, r.error)
+fixture = { status = 402, json = { detail = "no funds" } }
+r = run(mkctx({ images = "f1.png,f2.png", direction = "south" }))
+check("estc 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
+-- ---- animate skeleton v3 ----------------------------------------------------
+run = load_cmd("animate_skeleton_v3")
+fixture = { status = 200, json = { background_job_id = "AS3", status = "processing", usage = { generations = 2 } } }
+local FFK = '[{"x":0.5,"y":0.25,"label":"NOSE"},{"x":0.5,"y":0.5,"label":"NECK"}]'
+local MOTION = '[{"x":0.5,"y":0.25,"label":"NOSE"},{"x":0.25,"y":0.5,"label":"NECK"}]|[{"x":0.5,"y":0.25,"label":"NOSE"},{"x":0.75,"y":0.5,"label":"NECK"}]'
+r = run(mkctx({ first_frame = "a1.png", first_frame_keypoints = FFK,
+  description = "blonde vampire with a red cape", action = "walk", direction = "south",
+  write_motion_frames = 4 }))
+check("as3 success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("as3 job id", r.data.job_id == "AS3")
+check("as3 url", captured.url == "https://api.pixellab.ai/v2/animate-with-skeleton-v3", captured.url)
+check("as3 body wmf", captured.body:find('"write_motion_frames":4', 1, true) ~= nil, captured.body)
+check("as3 body first_frame", captured.body:find('"first_frame":{"base64":', 1, true) ~= nil, captured.body)
+check("as3 body ffk", captured.body:find('"first_frame_keypoints":[{"label":"NOSE","x":0.5,"y":0.25}', 1, true) ~= nil, captured.body)
+r = run(mkctx({ first_frame = "a1.png", first_frame_keypoints = FFK,
+  description = "vampire", action = "walk", direction = "east", view = "high top-down",
+  keypoints = MOTION, template_id = "bear", seed = 7, no_background = true,
+  rig = RIG_OK }))
+check("as3 keypoints body", captured.body:find('"keypoints":[{"label":"NOSE","x":0.5,"y":0.25}', 1, true) ~= nil, captured.body)
+check("as3 template/seed", captured.body:find('"template_id":"bear"', 1, true) ~= nil
+  and captured.body:find('"seed":7', 1, true) ~= nil, captured.body)
+check("as3 rig in body", captured.body:find('"rig":[{"name":"root"', 1, true) ~= nil, captured.body)
+check("as3 no_background", captured.body:find('"no_background":true', 1, true) ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({ first_frame = "a1.png", first_frame_keypoints = FFK,
+  description = "v", action = "walk", direction = "south",
+  keypoints = MOTION, write_motion_frames = 4 }))
+check("as3 keypoints xor wmf", r.success == false and http_calls == 0
+  and r.error:find("not both", 1, true) ~= nil, r.error)
+r = run(mkctx({ first_frame = "a1.png", description = "v", action = "walk", direction = "south", write_motion_frames = 4 }))
+check("as3 ffk required", r.success == false and r.error:find("first_frame_keypoints required", 1, true) ~= nil, r.error)
+r = run(mkctx({ first_frame = "a1.png", first_frame_keypoints = FFK, action = "walk", direction = "south", write_motion_frames = 4 }))
+check("as3 description required", r.success == false and r.error:find("description required", 1, true) ~= nil, r.error)
+r = run(mkctx({ first_frame = "a1.png", first_frame_keypoints = FFK,
+  description = "v", action = "walk", direction = "south", write_motion_frames = 2 }))
+check("as3 wmf min 3", r.success == false and r.error:find("3-15", 1, true) ~= nil, r.error)
+r = run(mkctx({ first_frame = "a1.png", first_frame_keypoints = FFK,
+  description = "v", action = "walk", direction = "south", write_motion_frames = 16 }))
+check("as3 wmf max 15", r.success == false, r.error)
+r = run(mkctx({ first_frame = "a1.png", first_frame_keypoints = FFK,
+  description = "v", action = "walk", direction = "south", template_id = "dragon" }))
+check("as3 template enum guard", r.success == false and r.error:find("template_id must be one of", 1, true) ~= nil, r.error)
+r = run(mkctx({ first_frame = "a1.png", first_frame_keypoints = FFK,
+  description = "v", action = "walk", direction = "south", seed = -1 }))
+check("as3 seed non-negative", r.success == false and r.error:find(">= 0", 1, true) ~= nil, r.error)
+fixture = { status = 402, json = { detail = "no funds" } }
+r = run(mkctx({ first_frame = "a1.png", first_frame_keypoints = FFK,
+  description = "v", action = "walk", direction = "south", write_motion_frames = 4 }))
+check("as3 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
+-- ---- rotate 8 ---------------------------------------------------------------
+run = load_cmd("rotate_8")
+fixture = { status = 200, json = { background_job_id = "R8", status = "processing", usage = { generations = 1 } } }
+r = run(mkctx({ first_frame = "a1.png" }))
+check("r8 success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("r8 job id", r.data.job_id == "R8")
+check("r8 url", captured.url == "https://api.pixellab.ai/v2/generate-8-rotations-v3", captured.url)
+check("r8 body first_frame only", captured.body == '{"first_frame":{"base64":"\1PNGF1","type":"base64"}}', captured.body)
+r = run(mkctx({ first_frame = "a1.png", first_frame_direction = "north-east", view = "side",
+  description = "a knight", seed = 3, no_background = true,
+  direction_images = '{"south": "d1.png", "east": {"base64": "Z"}}' }))
+check("r8 opts body", captured.body:find('"first_frame_direction":"north-east"', 1, true) ~= nil
+  and captured.body:find('"view":"side"', 1, true) ~= nil
+  and captured.body:find('"description":"a knight"', 1, true) ~= nil, captured.body)
+check("r8 direction_images", captured.body:find('"direction_images":{"east":{"base64":"Z"},"south":{"base64":', 1, true) ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({ first_frame = "a1.png", first_frame_direction = "south",
+  direction_images = '{"south": "d1.png"}' }))
+check("r8 direction_images excludes ffd", r.success == false and http_calls == 0
+  and r.error:find("first_frame_direction itself", 1, true) ~= nil, r.error)
+r = run(mkctx({ first_frame = "a1.png", first_frame_direction = "diag" }))
+check("r8 ffd enum guard", r.success == false and r.error:find("must be one of") ~= nil, r.error)
+r = run(mkctx({ first_frame = "a1.png", direction_images = "notjson" }))
+check("r8 direction_images bad json", r.success == false and r.error:find("not valid JSON", 1, true) ~= nil, r.error)
+r = run(mkctx({}))
+check("r8 first_frame required", r.success == false and r.error:find("first_frame required", 1, true) ~= nil, r.error)
+fixture = { status = 402, json = { detail = "no funds" } }
+r = run(mkctx({ first_frame = "a1.png" }))
+check("r8 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
+-- ---- rotate 8 pro -----------------------------------------------------------
+run = load_cmd("rotate_8_pro")
+fixture = { status = 202, json = { background_job_id = "R8P", status = "processing" } }
+r = run(mkctx({ image_size = "64x64" }))
+check("r8p success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("r8p job id", r.data.job_id == "R8P")
+check("r8p url", captured.url == "https://api.pixellab.ai/v2/generate-8-rotations-v2", captured.url)
+check("r8p default method", captured.body:find('"method":"rotate_character"', 1, true) ~= nil, captured.body)
+check("r8p image_size", captured.body:find('"image_size":{"height":64,"width":64}', 1, true) ~= nil, captured.body)
+r = run(mkctx({ image_size = "64x64", method = "rotate_character", reference_image = "ref.png",
+  reference_size = "64x64", description = "a knight", style_description = "watercolor",
+  view = "low top-down", seed = 0, no_background = true,
+  target_palette = '{"max_colors": 16}' }))
+check("r8p reference object", captured.body:find('"reference_image":{"height":64,"image":{"base64":', 1, true) ~= nil
+  and captured.body:find('"width":64}', 1, true) ~= nil, captured.body)
+check("r8p descriptions", captured.body:find('"description":"a knight"', 1, true) ~= nil
+  and captured.body:find('"style_description":"watercolor"', 1, true) ~= nil, captured.body)
+check("r8p view/seed/palette", captured.body:find('"view":"low top-down"', 1, true) ~= nil
+  and captured.body:find('"seed":0', 1, true) ~= nil
+  and captured.body:find('"target_palette":{"max_colors":16}', 1, true) ~= nil, captured.body)
+r = run(mkctx({ image_size = "32x32", method = "create_from_concept", concept_image = "c.png", concept_size = "1024x1024" }))
+check("r8p concept at max", r.success == true
+  and captured.body:find('"concept_image":{"height":1024,"image":{"base64":', 1, true) ~= nil, r.error)
+http_calls = 0
+r = run(mkctx({}))
+check("r8p image_size required", r.success == false and http_calls == 0, r.error)
+r = run(mkctx({ image_size = "168x168", reference_image = "ref.png" }))
+check("r8p reference_size required", r.success == false and r.error:find("reference_size required", 1, true) ~= nil, r.error)
+r = run(mkctx({ image_size = "31x64" }))
+check("r8p image_size min 32", r.success == false and r.error:find("32-168", 1, true) ~= nil, r.error)
+r = run(mkctx({ image_size = "169x64" }))
+check("r8p image_size max 168", r.success == false, r.error)
+r = run(mkctx({ image_size = "64x64", method = "create_with_style" }))
+check("r8p cws needs description", r.success == false and r.error:find("description required for method create_with_style", 1, true) ~= nil, r.error)
+r = run(mkctx({ image_size = "64x64", concept_image = "c.png", concept_size = "64x64" }))
+check("r8p concept only for cfc", r.success == false and r.error:find("only to method create_from_concept", 1, true) ~= nil, r.error)
+r = run(mkctx({ image_size = "64x64", method = "create_from_concept", concept_image = "c.png" }))
+check("r8p concept_size required", r.success == false and r.error:find("concept_size required", 1, true) ~= nil, r.error)
+r = run(mkctx({ image_size = "64x64", method = "bogus" }))
+check("r8p method enum guard", r.success == false and r.error:find("method must be", 1, true) ~= nil, r.error)
+r = run(mkctx({ image_size = "64x64", style_description = string.rep("x", 501) }))
+check("r8p style_description max 500", r.success == false and r.error:find("500", 1, true) ~= nil, r.error)
+fixture = { status = 402, json = { detail = "no funds" } }
+r = run(mkctx({ image_size = "64x64" }))
+check("r8p 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
+-- ---- job get: skeleton-data result branch (#6) -------------------------------
+run = load_cmd("job_get")
+fixture = { status = 200, json = { id = "J9", status = "completed",
+  last_response = { rig = { { name = "root", parent = nil, side = "mid" } },
+    kind = "four-legged", frames = { { { x = 0.5, y = 0.5, label = "root" } } },
+    images = { { base64 = b64.encode("PNG9") } } } } }
+r = run(mkctx({ job_id = "J9" }))
+check("job get data branch files win", r.files ~= nil and #r.files >= 1, r.error)
+fixture = { status = 200, json = { id = "J9", status = "completed",
+  last_response = { rig = { { name = "root", parent = nil, side = "mid" } },
+    kind = "person", frames = { { { x = 0.5, y = 0.5, label = "root" } } } } } }
+r = run(mkctx({ job_id = "J9" }))
+check("job get data branch result", r.success == true and r.data.result ~= nil
+  and r.data.result.kind == "person" and r.data.result.frames ~= nil, r.error)
+check("job get data branch no files", r.files == nil, tostring(r.files))
+check("job get data branch note", r.meta.note ~= nil and r.meta.note:find("data.result", 1, true) ~= nil, r.meta.note)
+
 print("")
 if failures == 0 then
   print("test_commands: ALL OK")

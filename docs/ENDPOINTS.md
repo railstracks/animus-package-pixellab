@@ -142,7 +142,86 @@ re-run with the next 3-pose window, feeding prior frames via `init_images`.
 
 Returns `data.keypoints` — an array of `{x, y, label, z_index}` (18 labels:
 NOSE, NECK, shoulders/elbows/arms, hips/knees/legs, eyes, ears). No file
-output. Feed the (edited) frames to `animate skeleton`.
+output. Feed the (edited) frames to `animate skeleton`, or drop them
+straight into `animate skeleton v3` (same 0-1 x/y scale). For rigs of any
+shape (wings, tails, extra legs), see `skeleton estimate custom`.
+
+## skeleton estimate custom — POST /v2/estimate-custom-skeleton (job → 200 + job id)
+
+| param | type | req | notes |
+|---|---|---|---|
+| `images` | csv paths | ✓ | 1–16 frames, all the same size, up to 256×256 |
+| `direction` | enum | ✓ | the eight compass points |
+| `view` | enum | | `side` / `low top-down` / `high top-down` |
+| `description` | string | | what the sprite is, max 500 characters |
+| `action` | string | | what it will be animated doing, max 200 characters |
+| `rig` | JSON string | | array of joints `{name, parent, side, estimate?}` (2–64, parents first, exactly one root) to reuse instead of building |
+| `reference_image` + `reference_keypoints` | path + JSON string | | with `rig`: the frame it is already placed on + where its joints sit |
+
+Cost: 1 generation per 8 frames started (1–8 = 1, 9–16 = 2). A fully
+transparent frame is refused (422) before anything is charged. **The
+completed result is skeleton DATA, not files**: `job get` prints it in
+`data.result` (`rig`, `kind` — person / four-legged / other — and
+`frames`, one skeleton per image, x/y as fractions 0-1). Feed
+`data.result.rig` as `rig`, one frame of `data.result.frames` as
+`first_frame_keypoints`, the rest (edited) as `keypoints` to
+`animate skeleton v3`; a four-legged body animates with
+`template_id: "dog"`.
+
+## animate skeleton v3 — POST /v2/animate-with-skeleton-v3 (job → 200 + job id)
+
+| param | type | req | notes |
+|---|---|---|---|
+| `first_frame` | path | ✓ | the reference frame (up to 256×256) |
+| `first_frame_keypoints` | JSON string | ✓ | skeleton of the pose `first_frame` is IN (18 joints, or every joint of your `rig`) |
+| `description` | string | ✓ | what the character LOOKS like (noun phrase) |
+| `action` | string | ✓ | the motion's short label (`walk`, `attack`) |
+| `direction` | enum | ✓ | the eight compass points |
+| `view` | enum | | `side` / `low top-down` / `high top-down` |
+| `keypoints` | JSON string | | the motion: one skeleton per frame (OR `write_motion_frames` — not both) |
+| `write_motion_frames` | integer | | instead of `keypoints`: motion written from `action`, 3–15 frames (1–15 with a rig) |
+| `rig` | JSON string | | custom rig (from `skeleton estimate custom`) instead of the 18 humanoid joints |
+| `template_id` | enum | | mannequin/bear/cat/dog/horse/lion — the body a joint's missing `depth` is taken from |
+| `seed` / `no_background` | integer / boolean | | 0 for random seed |
+
+The v3 engine draws every frame from ONE reference image along one
+skeleton per frame; 3–15 frames. With `write_motion_frames` the finished
+job also returns the skeletons it drew (`last_response.keypoints`) and the
+motion's name (`last_response.motion_label`) — edit and resend them as
+`keypoints` to redraw. Cost: by generation time on frame count
+(3 frames = 2, 8 = 3, 15 = 4 generations) — prefer one long clip.
+
+## rotate 8 — POST /v2/generate-8-rotations-v3 (job → 200 + job id)
+
+| param | type | req | notes |
+|---|---|---|---|
+| `first_frame` | path | ✓ | the reference frame (up to 256×256) |
+| `first_frame_direction` | enum | | which way `first_frame` faces (default south) |
+| `direction_images` | JSON string | | `{direction: path}` — sprites already drawn for other directions (never `first_frame_direction` itself); returned unchanged |
+| `view` | enum | | `side` / `low top-down` / `high top-down` |
+| `description` | string | | subject description improving rotation consistency (≤2000) |
+| `seed` / `no_background` | integer / boolean | | |
+
+Upstream's recommended default ("try v3 first"). The 8 frames return
+clockwise from `first_frame_direction` (south, south-east, east,
+north-east, north, north-west, west, south-west).
+
+## rotate 8 pro — POST /v2/generate-8-rotations-v2 (job → 202)
+
+| param | type | req | notes |
+|---|---|---|---|
+| `image_size` | string("WxH") | ✓ | output canvas, 32–168 each |
+| `method` | enum | | `rotate_character` (default) / `create_with_style` / `create_from_concept` |
+| `reference_image` + `reference_size` | path + "WxH" | | sprite to rotate (rotate_character) or style reference; true size 1–168 each — required with `reference_image` |
+| `concept_image` + `concept_size` | path + "WxH" | | concept art (only create_from_concept); true size 1–1024 each |
+| `description` | string | | character/item (≤2000); **required for create_with_style** |
+| `style_description` | string | | visual style (≤500) |
+| `view` | enum | | `side` / `low top-down` / `high top-down` |
+| `seed` / `no_background` | integer / boolean | | |
+| `target_palette` | JSON string | | beta |
+
+Output: 8 frames clockwise from south (south, south-west, west,
+north-west, north, north-east, east, south-east).
 
 ## create pixen — POST /v2/create-image-pixen
 
@@ -393,6 +472,9 @@ never loops or sleeps. On `completed`: images in the result (where upstream
 puts them — expected under `last_response.image`/`.images`, shape not pinned
 in the spec) are written to the filespace and returned in `files`
 (auto names `job-<timestamp>.png`); none when the result carries no images.
+Data-shaped results ride `data.result` instead: e.g. `skeleton estimate
+custom` completes with `{rig, kind, frames}` — skeleton data, not files
+(the files-vs-data decision lives in `job get`, not in the shared decoder).
 On `failed`: the job's error text surfaces in `meta.error` and `meta.note`.
 
 ## job cancel — DELETE /v2/background-jobs/{job_id}
