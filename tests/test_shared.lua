@@ -707,6 +707,107 @@ do
   json.decode_safe = saved_ds
 end
 
+-- ==== #8: editing helpers ====================================================
+do
+  local saved_ds = json.decode_safe
+  json.decode_safe = function(s)
+    -- minimal JSON decode for the test: numbers, strings, arrays, objects
+    local pos = 1
+    local function skip_ws()
+      pos = s:find('[^%s]', pos) or #s + 1
+    end
+    local function val()
+      skip_ws()
+      local c = s:sub(pos, pos)
+      if c == '"' then
+        pos = pos + 1
+        local e = s:find('"', pos, true)
+        local v = s:sub(pos, e - 1)
+        pos = e + 1
+        return v
+      elseif c == '[' then
+        pos = pos + 1
+        local t = {}
+        while true do
+          skip_ws()
+          if s:sub(pos, pos) == ']' then pos = pos + 1 break end
+          t[#t + 1] = val()
+          skip_ws()
+          if s:sub(pos, pos) == ',' then pos = pos + 1 end
+        end
+        return t
+      elseif c == '{' then
+        pos = pos + 1
+        local t = {}
+        while true do
+          skip_ws()
+          if s:sub(pos, pos) == '}' then pos = pos + 1 break end
+          local k = val()
+          skip_ws()
+          pos = pos + 1 -- colon
+          t[k] = val()
+          skip_ws()
+          if s:sub(pos, pos) == ',' then pos = pos + 1 end
+        end
+        return t
+      else
+        local n = tonumber(s:match('^%-?%d+%.?%d*', pos))
+        local tok = s:match('^%-?[%d%.]+', pos)
+        pos = pos + #tok
+        return tonumber(tok)
+      end
+    end
+    local ok, v = pcall(val)
+    if ok then return v end
+    return nil
+  end
+
+  -- parse_edit_images needs ctx.fs.read + shared.read_image; build a tiny ctx
+  local ctx = { fs = { read = function(p)
+    if p == "missing.png" then return nil end
+    return "IMAGEDATA"
+  end } }
+
+  local imgs, err = shared.parse_edit_images(ctx,
+    '[{"path":"a.png","width":64,"height":64},{"path":"b.png","width":32,"height":32}]',
+    "ei", 16)
+  check("pei two members", imgs ~= nil and #imgs == 2, true)
+  check("pei member shape", imgs[1].width == 64 and imgs[1].height == 64
+    and imgs[1].image.type == "base64" and #imgs[1].image.base64 > 0, true)
+
+  imgs, err = shared.parse_edit_images(ctx, nil, "ei", 16)
+  check("pei nil rejected", imgs == nil and err:find("required", 1, true) ~= nil, true)
+
+  imgs, err = shared.parse_edit_images(ctx, '[{"path":"a.png","width":64,"height":64},{"path":"b.png","width":32,"height":32}]', "ei", 1)
+  check("pei max_n enforced", imgs == nil and err:find("at most 1", 1, true) ~= nil, true)
+
+  imgs, err = shared.parse_edit_images(ctx, '[{"path":"a.png","width":64}]', "ei", 16)
+  check("pei missing height", imgs == nil, true)
+
+  imgs, err = shared.parse_edit_images(ctx, '[{"path":"missing.png","width":64,"height":64}]', "ei", 16)
+  check("pei bad path", imgs == nil and err:find("could not be read", 1, true) ~= nil, true)
+
+  imgs, err = shared.parse_edit_images(ctx, '[{"path":"a.png","width":600,"height":64}]', "ei", 16)
+  check("pei w>512 rejected", imgs == nil, true)
+
+  local b = shared.parse_bounding_box('{"x":10,"y":20,"width":32,"height":32}', "bb")
+  check("pbb ok", b ~= nil and b.x == 10 and b.width == 32, true)
+
+  b = shared.parse_bounding_box('{"x":-1,"y":0,"width":32,"height":32}', "bb")
+  check("pbb negative x", b == nil, true)
+
+  b = shared.parse_bounding_box('{"x":1,"y":2,"width":0,"height":4}', "bb")
+  check("pbb zero width", b == nil, true)
+
+  b = shared.parse_bounding_box('{"x":1,"y":2,"width":4}', "bb")
+  check("pbb missing key", b == nil, true)
+
+  b = shared.parse_bounding_box(nil, "bb")
+  check("pbb nil absent ok", b == nil, true)
+
+  json.decode_safe = saved_ds
+end
+
 print("")
 if failures == 0 then
   print("test_shared: ALL OK")
