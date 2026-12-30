@@ -734,7 +734,7 @@ http_calls = 0
 r = run(mkctx({ description = "hills", image_size = "401x400" }))
 check("genbg size max 400", r.success == false and r.error:find("400") ~= nil, r.error)
 r = run(mkctx({ description = "hills", image_size = "128x128", text_guidance_scale = "25" }))
-check("genbg tgs range", r.success == false and r.error:find("1-20") ~= nil, r.error)
+check("genbg tgs range", r.success == false and r.error:find("1-20", 1, true) ~= nil, r.error)
 
 -- ---- image to pixelart pro --------------------------------------------------
 run = load_cmd("image_to_pixelart_pro")
@@ -764,6 +764,158 @@ check("pixelartpf project omitted when absent", captured.body:find('"project_id"
 fixture = { status = 202, json = { background_job_id = "IPF2", status = "processing" } }
 r = run(mkctx({ image = "photo.png", description = string.rep("x", 2001) }))
 check("pixelartpf description cap", r.success == false and r.error:find("2000") ~= nil, r.error)
+
+-- ==== #5: animation on v2 ==================================================
+seed_file("a1.png", "F1"); seed_file("a2.png", "F2"); seed_file("a3.png", "F3")
+seed_file("kf1.png", "KF1"); seed_file("kf2.png", "KF2")
+
+-- ---- animate text v3 --------------------------------------------------------
+run = load_cmd("animate_text_v3")
+fixture = { status = 200, json = { background_job_id = "V3J", status = "processing",
+  enhanced_prompt = "richer action text", enhance_usage = { generations = 0.05 } } }
+r = run(mkctx({ first_frame = "a1.png", action = "walking", frame_count = 8 }))
+check("v3 success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("v3 job id", r.data.job_id == "V3J")
+check("v3 poll_with", r.data.poll_with == "job get V3J")
+check("v3 meta enhanced", r.meta.enhanced == true and r.meta.enhance_usage ~= nil)
+check("v3 url", captured.url == "https://api.pixellab.ai/v2/animate-with-text-v3", captured.url)
+check("v3 body frame_count", captured.body:find('"frame_count":8') ~= nil, captured.body)
+check("v3 body first_frame", captured.body:find('"first_frame":{"base64":', 1, true) ~= nil, captured.body)
+r = run(mkctx({ first_frame = "a1.png", action = "walking", frame_count = 8, last_frame = "a2.png",
+  no_background = true, drift_threshold = "0.5", enhance_prompt = true, write_out_short_action = true, seed = 3 }))
+check("v3 last_frame body", captured.body:find('"last_frame":{"base64":', 1, true) ~= nil, captured.body)
+check("v3 body flags", captured.body:find('"no_background":true') ~= nil
+  and captured.body:find('"enhance_prompt":true') ~= nil
+  and captured.body:find('"write_out_short_action":true') ~= nil, captured.body)
+check("v3 drift", captured.body:find('"drift_threshold":0.5') ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({ first_frame = "a1.png", action = "walking", frame_count = 5 }))
+check("v3 odd frame_count rejected", r.success == false and r.error:find("even") ~= nil, r.error)
+check("v3 no http on odd frames", http_calls == 0)
+r = run(mkctx({ first_frame = "a1.png", action = "walking", frame_count = 2 }))
+check("v3 frame_count min 4", r.success == false and r.error:find("4-16", 1, true) ~= nil, r.error)
+r = run(mkctx({ first_frame = "a1.png", action = "walking", frame_count = 18 }))
+check("v3 frame_count max 16", r.success == false, r.error)
+r = run(mkctx({ action = "walking" }))
+check("v3 first_frame required", r.success == false and r.error:find("first_frame required") ~= nil, r.error)
+r = run(mkctx({ first_frame = "a1.png" }))
+check("v3 action required", r.success == false and r.error:find("action required") ~= nil, r.error)
+fixture = { status = 402, json = { detail = "no funds" } }
+r = run(mkctx({ first_frame = "a1.png", action = "walking" }))
+check("v3 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
+-- ---- animate text pro -------------------------------------------------------
+run = load_cmd("animate_text_pro")
+fixture = { status = 202, json = { background_job_id = "PRJ", status = "processing" } }
+r = run(mkctx({ reference_image = "a1.png", reference_image_size = "64x64", action = "walk", image_size = "64x64" }))
+check("pro success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("pro job id", r.data.job_id == "PRJ")
+check("pro url", captured.url == "https://api.pixellab.ai/v2/animate-with-text-v2", captured.url)
+check("pro body sizes", captured.body:find('"reference_image_size":{"height":64,"width":64}') ~= nil
+  and captured.body:find('"image_size":{"height":64,"width":64}') ~= nil, captured.body)
+r = run(mkctx({ reference_image = "a1.png", reference_image_size = "64x64", action = "walk", image_size = "64x64",
+  view = "side", direction = "south", target_palette = '{"max_colors": 16}' }))
+check("pro enums", captured.body:find('"view":"side"') ~= nil and captured.body:find('"direction":"south"') ~= nil, captured.body)
+check("pro palette", captured.body:find('"target_palette":{"max_colors":16}', 1, true) ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({ reference_image = "a1.png", action = "walk", image_size = "64x64" }))
+check("pro ref size required", r.success == false and http_calls == 0, r.error)
+r = run(mkctx({ reference_image = "a1.png", reference_image_size = "31x64", action = "walk", image_size = "64x64" }))
+check("pro ref size min 32", r.success == false and r.error:find("32-256", 1, true) ~= nil, r.error)
+r = run(mkctx({ reference_image = "a1.png", reference_image_size = "64x64", action = "walk", image_size = "64x64", view = "diagonal" }))
+check("pro view enum guard", r.success == false and r.error:find("must be one of") ~= nil, r.error)
+
+-- ---- animate pixminimax -----------------------------------------------------
+run = load_cmd("animate_pixminimax")
+fixture = { status = 200, json = { background_job_id = "PMM", status = "processing",
+  enhanced_prompt = "caption", enhance_usage = { generations = 0.05 } } }
+r = run(mkctx({ first_frame = "a1.png", description = "walking forward" }))
+check("pixmm success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("pixmm job id", r.data.job_id == "PMM")
+check("pixmm url", captured.url == "https://api.pixellab.ai/v2/animate-pixminimax", captured.url)
+check("pixmm default frame_count 8", captured.body:find('"frame_count":8') ~= nil, captured.body)
+r = run(mkctx({ first_frame = "a1.png", description = "walk", frame_count = 40, subject_description = "a knight",
+  initial_pose = "standing upright", direction = "south", view = "side" }))
+check("pixmm 40 frames ok", r.success == true, r.error)
+check("pixmm captions", captured.body:find('"subject_description":"a knight"') ~= nil
+  and captured.body:find('"initial_pose":"standing upright"') ~= nil, captured.body)
+check("pixmm direction/view", captured.body:find('"direction":"south"') ~= nil and captured.body:find('"view":"side"') ~= nil)
+http_calls = 0
+r = run(mkctx({ first_frame = "a1.png", description = "walk", frame_count = 6 }))
+check("pixmm multiple of 4", r.success == false and r.error:find("multiple of 4") ~= nil, r.error)
+check("pixmm no http on bad count", http_calls == 0)
+r = run(mkctx({ first_frame = "a1.png", description = "walk", frame_count = 44 }))
+check("pixmm max 40", r.success == false and r.error:find("4-40", 1, true) ~= nil, r.error)
+r = run(mkctx({ first_frame = "a1.png", description = "walk", direction = "none" }))
+check("pixmm direction no-none", r.success == false and r.error:find("must be one of") ~= nil, r.error)
+r = run(mkctx({ description = "walk" }))
+check("pixmm first_frame required", r.success == false and r.error:find("first_frame required") ~= nil, r.error)
+
+-- ---- animation edit ---------------------------------------------------------
+run = load_cmd("animation_edit")
+fixture = { status = 202, json = { background_job_id = "EDJ", status = "processing" } }
+r = run(mkctx({ description = "add a red cape", frames = "a1.png,a2.png,a3.png", frame_size = "32x32", image_size = "64x64" }))
+check("edit success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("edit job id", r.data.job_id == "EDJ")
+check("edit url", captured.url == "https://api.pixellab.ai/v2/edit-animation-v2", captured.url)
+check("edit frames array shape", captured.body:find('"frames":[{"image":{"base64":', 1, true) ~= nil
+  and captured.body:find('"size":{"height":32,"width":32}', 1, true) ~= nil, captured.body)
+check("edit body image_size", captured.body:find('"image_size":{"height":64,"width":64}') ~= nil)
+http_calls = 0
+r = run(mkctx({ description = "add a cape", frames = "a1.png", frame_size = "32x32", image_size = "64x64" }))
+check("edit min 2 frames", r.success == false and r.error:find("2-16", 1, true) ~= nil, r.error)
+check("edit no http on 1 frame", http_calls == 0)
+r = run(mkctx({ description = "add a cape", frames = "a1.png,a2.png,a3.png", image_size = "64x64" }))
+check("edit frame_size required", r.success == false and r.error:find("frame_size required") ~= nil, r.error)
+r = run(mkctx({ description = "add a cape", frames = "a1.png,a2.png", frame_size = "32x32", image_size = "300x64" }))
+check("edit image_size max 256", r.success == false and r.error:find("16-256", 1, true) ~= nil, r.error)
+
+-- ---- animation interpolate --------------------------------------------------
+run = load_cmd("animation_interpolate")
+fixture = { status = 202, json = { background_job_id = "INJ", status = "processing" } }
+r = run(mkctx({ start_image = "kf1.png", end_image = "kf2.png", keyframe_size = "128x128",
+  action = "morphing", image_size = "64x64" }))
+check("interp success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("interp job id", r.data.job_id == "INJ")
+check("interp url", captured.url == "https://api.pixellab.ai/v2/interpolation-v2", captured.url)
+check("interp keyframe shape", captured.body:find('"start_image":{"image":{"base64":', 1, true) ~= nil
+  and captured.body:find('"end_image":{"image":{"base64":', 1, true) ~= nil, captured.body)
+check("interp keyframe size", captured.body:find('"size":{"height":128,"width":128}', 1, true) ~= nil)
+check("interp cost warning", r.meta.cost_warning ~= nil and r.meta.cost_warning:find("keyframe size") ~= nil)
+r = run(mkctx({ start_image = "kf1.png", end_image = "kf2.png", keyframe_size = "256x256",
+  action = "morphing", image_size = "128x128" }))
+check("interp keyframes unbounded ok", r.success == true, r.error)
+http_calls = 0
+r = run(mkctx({ start_image = "kf1.png", end_image = "kf2.png", keyframe_size = "128x128", action = "morphing", image_size = "129x64" }))
+check("interp image_size max 128", r.success == false and r.error:find("16-128", 1, true) ~= nil, r.error)
+check("interp no http on bad size", http_calls == 0)
+r = run(mkctx({ end_image = "kf2.png", keyframe_size = "128x128", action = "morphing", image_size = "64x64" }))
+check("interp start_image required", r.success == false and r.error:find("start_image required") ~= nil, r.error)
+r = run(mkctx({ start_image = "kf1.png", end_image = "kf2.png", action = "morphing", image_size = "64x64" }))
+check("interp keyframe_size required", r.success == false and r.error:find("keyframe_size required") ~= nil, r.error)
+
+-- ---- transfer outfit --------------------------------------------------------
+run = load_cmd("transfer_outfit")
+fixture = { status = 202, json = { background_job_id = "TOJ", status = "processing" } }
+r = run(mkctx({ reference_image = "kf1.png", reference_image_size = "64x64",
+  frames = "a1.png,a2.png", frame_size = "32x32", image_size = "64x64" }))
+check("outfit success receipt", r.success == true and r.data.status == "submitted", r.error)
+check("outfit job id", r.data.job_id == "TOJ")
+check("outfit url", captured.url == "https://api.pixellab.ai/v2/transfer-outfit-v2", captured.url)
+check("outfit ref shape", captured.body:find('"reference_image":{"image":{"base64":', 1, true) ~= nil
+  and captured.body:find('"reference_image":{"image":{"base64":"PNGKF1","type":"base64"},"size":{"height":64,"width":64}}', 1, true) ~= nil, captured.body)
+check("outfit frames", captured.body:find('"frames":[{"image":{"base64":', 1, true) ~= nil)
+r = run(mkctx({ reference_image = "kf1.png", reference_image_size = "64x64", frames = "a1.png,a2.png",
+  frame_size = "32x32", image_size = "64x64", additional_instructions = "frames show the character from the side" }))
+check("outfit instructions", captured.body:find('"additional_instructions":"frames show the character from the side"') ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({ reference_image = "kf1.png", frames = "a1.png,a2.png", frame_size = "32x32", image_size = "64x64" }))
+check("outfit ref size required", r.success == false and http_calls == 0, r.error)
+r = run(mkctx({ reference_image = "kf1.png", reference_image_size = "64x64", frames = "a1.png,a2.png", frame_size = "32x32", image_size = "16x64" }))
+check("outfit image_size min 32", r.success == false and r.error:find("32-256", 1, true) ~= nil, r.error)
+fixture = { status = 422, json = { detail = "bad frames" } }
+r = run(mkctx({ reference_image = "kf1.png", reference_image_size = "64x64", frames = "a1.png,a2.png", frame_size = "32x32", image_size = "64x64" }))
+check("outfit 422 mapped", r.success == false and r.http_status == 422, r.error)
 
 print("")
 if failures == 0 then

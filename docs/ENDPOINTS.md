@@ -280,6 +280,97 @@ of this section end their result with the standard submit receipt
 (`data.status = "submitted"`, `data.job_id`, `data.poll_with`) — then call
 `job get <job id>`.
 
+## animate text v3 — POST /v2/animate-with-text-v3 (job → 200 + job id)
+
+| param | type | req | notes |
+|---|---|---|---|
+| `first_frame` | path | ✓ | frame to animate (PNG/JPEG, up to 256×256) |
+| `action` | string | ✓ | 1–1000 characters |
+| `last_frame` | path | | optional end pose guiding the endpoint |
+| `frame_count` | integer | | 4–16, **must be even** (default 8) |
+| `seed` / `no_background` | integer / boolean | | |
+| `drift_threshold` | string(number) | | ≥ 0; color de-flicker sensitivity |
+| `enhance_prompt` | boolean | | auto-expands the action before generating |
+| `write_out_short_action` | boolean | | short actions (≤8 words, no last_frame) written out in full sentences first |
+
+Upstream's recommended default. Output frames come back at the first
+frame's size; budget: width × height × frames ≤ 524,288.
+
+## animate text pro — POST /v2/animate-with-text-v2 (job → 202)
+
+| param | type | req | notes |
+|---|---|---|---|
+| `reference_image` + `reference_image_size` | path + "WxH" | ✓ | the character/object to animate; 32–256 each |
+| `action` | string | ✓ | 1–500 characters |
+| `image_size` | string("WxH") | ✓ | each output frame; 32–256 each |
+| `seed` / `no_background` | integer / boolean | | |
+| `view` | enum | | `none` / `low top-down` / `high top-down` / `side` |
+| `direction` | enum | | `none` + the eight directions |
+| `target_palette` | JSON string | | beta, shared by all frames |
+
+## animate pixminimax — POST /v2/animate-pixminimax (job → 200 + job id)
+
+| param | type | req | notes |
+|---|---|---|---|
+| `first_frame` | path | ✓ | PNG, up to 256×256 |
+| `description` | string | ✓ | the motion (describe movement); 1–2000 characters |
+| `last_frame` | path | | optional end pose, same size as first_frame |
+| `frame_count` | integer | | multiple of 4, 4–40 (default 8) |
+| `seed` / `no_background` | integer / boolean | | `no_background` cuts an opaque input out of its first frame |
+| `drift_threshold` | string(number) | | ≥ 0 |
+| `enhance_prompt` | boolean | | +0.05 generations; the caption comes back in the job result |
+| `direction` | enum | | eight directions (`south` = towards the camera) — **no `none`** |
+| `view` | enum | | `low top-down` / `high top-down` / `side` (no `none`) |
+| `subject_description` / `initial_pose` | string | | caption fields the model reads; 1–1000 characters |
+
+Priced by generation **time**: 64×64 at 4/8/16/40 frames = 1/1/2/6
+generations (spec's own examples).
+
+## animation edit — POST /v2/edit-animation-v2 (job → 202)
+
+| param | type | req | notes |
+|---|---|---|---|
+| `description` | string | ✓ | the edit to apply; 1–2000 characters |
+| `frames` | csv paths | ✓ | 2–16 frames |
+| `frame_size` | string("WxH") | ✓ | input frames' size (up to 256) |
+| `image_size` | string("WxH") | ✓ | output frames; 16–256 each |
+| `seed` / `no_background` | integer / boolean | | |
+| `target_palette` | JSON string | | beta |
+
+## animation interpolate — POST /v2/interpolation-v2 (job → 202)
+
+| param | type | req | notes |
+|---|---|---|---|
+| `start_image` / `end_image` | path | ✓ | the two keyframes |
+| `keyframe_size` | string("WxH") | ✓ | both keyframes' size — **not bounded by `image_size`** |
+| `action` | string | ✓ | the transition; 1–500 characters |
+| `image_size` | string("WxH") | ✓ | output frames; 16–128 each |
+| `seed` / `no_background` | integer / boolean | | |
+| `target_palette` | JSON string | | beta |
+
+**Cost quirk** (spec's own words): the keyframes decide the cost, not
+`image_size` — 10 generations up to 128px, 15 for 129–170, 25 for 171+.
+`image_size` is bounded 16–128 while a keyframe's size is not, so a
+256×256 pair reports `image_size` 128×128 and still costs 25. Charged at
+completion: a failed job costs nothing. The receipt's `meta.cost_warning`
+carries this.
+
+## transfer outfit — POST /v2/transfer-outfit-v2 (job → 202)
+
+| param | type | req | notes |
+|---|---|---|---|
+| `reference_image` + `reference_image_size` | path + "WxH" | ✓ | the outfit/appearance source; up to 256 each |
+| `frames` | csv paths | ✓ | 2–16 frames |
+| `frame_size` | string("WxH") | ✓ | input frames' size (up to 256) |
+| `image_size` | string("WxH") | ✓ | output frames; 32–256 each |
+| `additional_instructions` | string | | free-text guidance, e.g. view/direction hints (≤2000) |
+| `seed` / `no_background` | integer / boolean | | |
+| `target_palette` | JSON string | | beta |
+
+All six commands of this section end their result with the standard
+submit receipt (`data.status = "submitted"`, `data.job_id`,
+`data.poll_with`) — then call `job get <job id>`.
+
 ## balance get — GET /v2/balance
 
 No parameters. Returns `data.balance_usd` (USD credits) plus the full v2 blocks:

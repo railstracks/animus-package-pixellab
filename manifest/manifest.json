@@ -296,7 +296,7 @@
     {
       "name": "animate text",
       "kind": "action",
-      "description": "Text-guided animation: describe a character and an action, get 4 animation frames. Size is fixed at 64x64 (width/height optional, must be 64). Longer animations via start_frame_index windows (model always generates 4 frames). reference_image required (filespace path). Output: 4 PNG files (flat names <base>_f1..f4).",
+      "description": "Text-guided animation: describe a character and an action, get 4 animation frames. Size is fixed at 64x64 (width/height optional, must be 64). Longer animations via start_frame_index windows (model always generates 4 frames). reference_image required (filespace path). Output: 4 PNG files (flat names <base>_f1..f4). Upstream's guidance for new work: 'animate text v3' is the recommended default.",
       "parameters": {
         "description": {
           "type": "string",
@@ -1025,6 +1025,315 @@
         }
       },
       "script_file": "scripts/image_to_pixelart_pro_flash.lua"
+    },
+    {
+      "name": "animate text v3",
+      "kind": "action",
+      "description": "Text-guided animation, upstream's recommended default (animate-with-text-v3): 4-16 frames (must be even) generated from your first frame (up to 256x256) and an action description; optional last frame to guide the endpoint, de-flicker (drift_threshold), prompt enhancement. Output frames come back at the first frame's size (width x height x frames <= 524288). Answers 200 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
+      "parameters": {
+        "first_frame": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path of the frame to animate (PNG/JPEG, up to 256x256)"
+        },
+        "action": {
+          "type": "string",
+          "required": true,
+          "description": "what the character does, e.g. 'walking', 'jumping'; 1-1000 characters"
+        },
+        "last_frame": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path; optional end pose to guide the animation"
+        },
+        "frame_count": {
+          "type": "integer",
+          "required": false,
+          "description": "4-16, must be even (default 8)"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false,
+          "description": "0 for random"
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false
+        },
+        "drift_threshold": {
+          "type": "string",
+          "required": false,
+          "description": "number >= 0; color de-flicker sensitivity"
+        },
+        "enhance_prompt": {
+          "type": "boolean",
+          "required": false,
+          "description": "auto-expand the action into a richer motion description before generating"
+        },
+        "write_out_short_action": {
+          "type": "boolean",
+          "required": false,
+          "description": "an action of up to 8 words (without last_frame) is written out in full sentences before generating"
+        }
+      },
+      "script_file": "scripts/animate_text_v3.lua"
+    },
+    {
+      "name": "animate text pro",
+      "kind": "action",
+      "description": "Text-guided animation on the v2 route (animate-with-text-v2): animates a reference character/object (32-256) with view/direction enums and an optional shared target palette (beta). Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
+      "parameters": {
+        "reference_image": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path of the character/object to animate"
+        },
+        "reference_image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\", 32-256 each"
+        },
+        "action": {
+          "type": "string",
+          "required": true,
+          "description": "1-500 characters"
+        },
+        "image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" of each animation frame, 32-256 each"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false
+        },
+        "view": {
+          "type": "string",
+          "required": false,
+          "description": "none | low top-down | high top-down | side"
+        },
+        "direction": {
+          "type": "string",
+          "required": false,
+          "description": "none | south | east | west | north | south-east | south-west | north-east | north-west"
+        },
+        "target_palette": {
+          "type": "string",
+          "required": false,
+          "description": "beta — JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}; shared by all frames"
+        }
+      },
+      "script_file": "scripts/animate_text_pro.lua"
+    },
+    {
+      "name": "animate pixminimax",
+      "kind": "action",
+      "description": "Long-clip text animation (animate-pixminimax): up to 40 frames (multiple of 4) at any size up to 256x256, priced by generation time — 64x64 at 4/8/16/40 frames = 1/1/2/6 generations. Optional end pose (motion generated between the two frames), subject/pose caption fields the model reads, and prompt enhancement (+0.05 generations; the expanded caption comes back in the job result). Answers 200 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
+      "parameters": {
+        "first_frame": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path; PNG up to 256x256"
+        },
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "the motion to generate, e.g. 'walking forward', 'sword slash'; describe movement, 1-2000 characters"
+        },
+        "last_frame": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path; optional end pose, same size as first_frame"
+        },
+        "frame_count": {
+          "type": "integer",
+          "required": false,
+          "description": "multiple of 4, 4-40 (default 8)"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false,
+          "description": "0 = random"
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false,
+          "description": "true returns frames on transparency; an opaque input is cut out of its first frame before animating"
+        },
+        "drift_threshold": {
+          "type": "string",
+          "required": false,
+          "description": "number >= 0; color de-flicker sensitivity"
+        },
+        "enhance_prompt": {
+          "type": "boolean",
+          "required": false,
+          "description": "rewrite the description as the model's action caption before generating (+0.05 generations)"
+        },
+        "direction": {
+          "type": "string",
+          "required": false,
+          "description": "south | north | east | west | south-east | south-west | north-east | north-west (south = towards the camera)"
+        },
+        "view": {
+          "type": "string",
+          "required": false,
+          "description": "low top-down | high top-down | side"
+        },
+        "subject_description": {
+          "type": "string",
+          "required": false,
+          "description": "what first_frame shows, one noun phrase (1-1000 characters)"
+        },
+        "initial_pose": {
+          "type": "string",
+          "required": false,
+          "description": "the pose first_frame is in (1-1000 characters)"
+        }
+      },
+      "script_file": "scripts/animate_pixminimax.lua"
+    },
+    {
+      "name": "animation edit",
+      "kind": "action",
+      "description": "Edit animation frames (edit-animation-v2): 2-16 frames in, an edited set out (e.g. 'add a red cape', 'make it glow blue'). Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
+      "parameters": {
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "the edit to apply; 1-2000 characters"
+        },
+        "frames": {
+          "type": "string",
+          "required": true,
+          "description": "2-16 filespace paths, comma-separated"
+        },
+        "frame_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" of the input frames (up to 256 each)"
+        },
+        "image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" of the output frames, 16-256 each"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false
+        },
+        "target_palette": {
+          "type": "string",
+          "required": false,
+          "description": "beta — JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
+        }
+      },
+      "script_file": "scripts/animation_edit.lua"
+    },
+    {
+      "name": "animation interpolate",
+      "kind": "action",
+      "description": "Keyframe-to-keyframe interpolation (interpolation-v2): first and last frame in, the frames between out (e.g. 'morphing', 'powering up'). COST QUIRK — the keyframes decide the cost, not image_size: 10 generations up to 128px, 15 for 129-170, 25 for 171+; image_size is bounded 16-128 while a keyframe's size is not, so a 256x256 pair reports image_size 128x128 and still costs 25. Charged at completion: a failed job costs nothing. Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
+      "parameters": {
+        "start_image": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path of the starting keyframe"
+        },
+        "end_image": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path of the ending keyframe"
+        },
+        "keyframe_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" of both keyframes — NOT bounded by image_size; the cost tier follows this size"
+        },
+        "action": {
+          "type": "string",
+          "required": true,
+          "description": "the transition to generate; 1-500 characters"
+        },
+        "image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" of the output frames, 16-128 each"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false
+        },
+        "target_palette": {
+          "type": "string",
+          "required": false,
+          "description": "beta — JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
+        }
+      },
+      "script_file": "scripts/animation_interpolate.lua"
+    },
+    {
+      "name": "transfer outfit",
+      "kind": "action",
+      "description": "Apply an outfit to animation frames (transfer-outfit-v2): a reference image with the outfit/appearance plus 2-16 frames in, outfitted frames out. Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
+      "parameters": {
+        "reference_image": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path of the image containing the outfit to transfer"
+        },
+        "reference_image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\", up to 256 each"
+        },
+        "frames": {
+          "type": "string",
+          "required": true,
+          "description": "2-16 filespace paths, comma-separated"
+        },
+        "frame_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" of the input frames (up to 256 each)"
+        },
+        "image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" of the output frames, 32-256 each"
+        },
+        "additional_instructions": {
+          "type": "string",
+          "required": false,
+          "description": "free-text guidance, e.g. view/direction hints (max 2000 characters)"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false
+        },
+        "target_palette": {
+          "type": "string",
+          "required": false,
+          "description": "beta — JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
+        }
+      },
+      "script_file": "scripts/transfer_outfit.lua"
     }
   ]
 }

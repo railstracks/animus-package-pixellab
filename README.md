@@ -30,6 +30,12 @@ Source of truth: the PixelLab v2 OpenAPI spec at
 | `image to pixelart` | POST `/v2/image-to-pixelart` | Image → pixel art conversion, sync |
 | `image to pixelart pro` | POST `/v2/image-to-pixelart-pro` | Higher-fidelity conversion (job) |
 | `image to pixelart pro flash` | POST `/v2/image-to-pixelart-pro-flash` | Pro Flash conversion (job; 6 generations/image) |
+| `animate text v3` | POST `/v2/animate-with-text-v3` | Text-guided animation, upstream's recommended default (4–16 even frames) |
+| `animate text pro` | POST `/v2/animate-with-text-v2` | v2-route animation with view/direction/palette (job) |
+| `animate pixminimax` | POST `/v2/animate-pixminimax` | Long-clip animation, up to 40 frames, priced by time (job) |
+| `animation edit` | POST `/v2/edit-animation-v2` | Edit 2–16 animation frames (job) |
+| `animation interpolate` | POST `/v2/interpolation-v2` | Keyframe → keyframe in-between frames (job; cost follows keyframe size) |
+| `transfer outfit` | POST `/v2/transfer-outfit-v2` | Apply an outfit to 2–16 frames (job) |
 | `job get` | GET `/v2/background-jobs/{job_id}` | Poll a background job; write result images when completed |
 | `job cancel` | DELETE `/v2/background-jobs/{job_id}` | Cancel a still-processing job (queue position, freeing slot) |
 | `upload` | POST `/v2/uploads` (or `/{ticket}`) | Store an image 3 days; returns the ref tools accept — free |
