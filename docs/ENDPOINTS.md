@@ -595,6 +595,77 @@ Run `pro flash cost` first. Same shape as `create character pro flash`:
 and `n_directions` 1 or 8 (default 8; reuse makes one-direction
 finalization free — only rotations charge).
 
+## edit image — POST /v2/edit-image (job → 202)
+Text-guided edit of an existing image onto an explicitly sized target canvas
+(width/height 16-400). The reference image (`image` + `image_size`, 16-400)
+is the art to edit. Free tier caps the target canvas at 200x200. Optional
+`text_guidance_scale` 1-10 (upstream default 8), `color_image` style
+guidance, `seed`; `no_background` defaults to true upstream — pass
+`no_background = "false"` to keep the background. Answers 202 with a job
+receipt: take `data.job_id`, then call `job get <job id>`.
+
+## edit pixen — POST /v2/edit-image-pixen (job → 202)
+The fast edit (1 generation): pose, composition and pixel style are
+preserved, only what `description` (1-2000 chars) asks for changes. Source
+must be at most 256 per side and multiples of 4 (pad with transparent
+pixels, never rescale). Target canvas `width`/`height` optional (defaults
+to the source size): multiples of 4, at most 512 per side, area 16x16 to
+256x256 — the model re-renders at the target size rather than rescaling.
+Answers 202 with a job receipt: take `data.job_id`, then call `job get <job id>`.
+
+## edit pro flash — POST /v2/edit-image-pro-flash (job → 202)
+One-image edit at a supported native size — query `pro flash capabilities`
+for exact shapes; the source canvas never grows or resizes. `method` text
+(default, needs `description`) or reference (needs `reference_image`, which
+must fit the source canvas). Optional `use_color_palette_correction`,
+`no_background`, `seed`, `project_id`. Answers 202 with a job receipt: take
+`data.job_id`, then call `job get <job id>`.
+
+## edit images pro — POST /v2/edit-images-v2 (job → 202)
+Upstream's recommended default for edits: 1-16 images in one call, edited
+consistently by text or reference. `edit_images` is a JSON array of
+`{"path","width","height"}` (member canvases 1-512); output `image_size`
+32-512 per side. The upstream frame grid bounds the batch and is enforced
+here: output side 32-64 → up to 16 images, 65-80 → 9, 81-128 → 4, 129-512 →
+1; one less with a reference image. `method` edit_with_text (default, needs
+`description`) or edit_with_reference (needs `reference_image` +
+`reference_image_size`, 1-512). Answers 202 with a job receipt: take
+`data.job_id`, then call `job get <job id>`.
+
+## asset save — POST /v2/save-to-asset (sync, free)
+Write an edited image back into your library: `target` is
+`character:<id>:<direction>`, `object:<id>[:<direction>][:<group>]`,
+`gallery:<id>`, `gallery:new`, `tileset:<id>`, or
+`equipment:<char>:<item>:<direction>[:<group>]`. Give `image` (one PNG, or
+an animated GIF for an animation; detected by `.gif` extension and sent
+with `format: "gif"`) XOR `frames` (JSON array of PNG paths, in order, same
+size). `description`/`name` are only valid with `gallery:new`. The image
+must match what it replaces: same canvas size, same frame count — pad or
+crop with transparent pixels, never rescale. `data` carries the save
+receipt (`action`, `kind`, `width`, `height`, `frame_count`,
+`changed_pixels`, `previous_frames`, `note`).
+
+## inpaint pro — POST /v2/inpaint-v3 (job → 202)
+Mask-area inpainting: white mask pixels are regenerated from the
+description, black pixels preserved. `inpainting_image` + `mask_image` are
+filespace paths with their `_size` params ("WxH", 32-512); the mask must
+match the inpainting image's dimensions (enforced here). Deprecated
+`context_image` (+size) and `bounding_box` are exposed per the issue
+table. `crop_to_mask` defaults to true upstream (send `crop_to_mask =
+"false"` to keep it). Reach for Edit (`edit pixen`, or `edit images pro`)
+unless you need to control the region yourself. Answers 202 with a job
+receipt: take `data.job_id`, then call `job get <job id>`.
+
+## inpaint pro flash — POST /v2/inpaint-image-pro-flash (job → 202)
+Replace only pure-white mask pixels, preserving unmasked RGBA exactly, at
+supported native dimensions (query `pro flash capabilities`); mask must be
+pure black/white and match the source dimensions, empty masks rejected
+upstream. `output_method` picks layer semantics (default "Modify current
+layer"); `background_removal_task` defaults to remove_simple;
+`crop_to_mask` is const true (only-crop mode — a `"false"` is rejected
+here). A `context_image` requires its `bounding_box`. Answers 202 with a
+job receipt: take `data.job_id`, then call `job get <job id>`.
+
 ## balance get — GET /v2/balance
 
 No parameters. Returns `data.balance_usd` (USD credits) plus the full v2 blocks:
