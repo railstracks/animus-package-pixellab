@@ -118,8 +118,11 @@ function shared.check_size(w, h, spec)
     end
     return nil
   end
-  if w < spec.min or w > spec.max or h < spec.min or h > spec.max then
-    return "width and height must be " .. spec.min .. "-" .. spec.max .. " each"
+  local wmax = spec.wmax or spec.max
+  local hmax = spec.hmax or spec.max
+  if w < spec.min or h < spec.min or (wmax ~= nil and w > wmax) or (hmax ~= nil and h > hmax) then
+    return "width and height must be " .. spec.min .. "-" ..
+           tostring(wmax or "n") .. " wide / " .. spec.min .. "-" .. tostring(hmax or "n") .. " high"
   end
   local area = w * h
   if spec.min_area ~= nil and area < spec.min_area then
@@ -129,6 +132,15 @@ function shared.check_size(w, h, spec)
   if spec.max_area ~= nil and area > spec.max_area then
     return "area too large: " .. w .. "x" .. h .. " = " .. area ..
            " px² (maximum " .. spec.max_area .. " = 200x200)"
+  end
+  if spec.step ~= nil and (w % spec.step ~= 0 or h % spec.step ~= 0) then
+    return "width and height must each be divisible by " .. spec.step
+  end
+  if spec.square_below ~= nil and (w < spec.square_below or h < spec.square_below) then
+    if w ~= h then
+      return "width must equal height when either side is below " ..
+             spec.square_below .. " (" .. w .. "x" .. h .. " given)"
+    end
   end
   return nil
 end
@@ -141,6 +153,13 @@ shared.SIZES = {
   animate_skeleton = { list = { 16, 32, 64, 128, 256 } },
   rotate = { list = { 16, 32, 64, 128 } },
   estimate = { min = 16, max = 256 },
+  -- #4 still-image routes
+  pixen = { min = 16, max = 768, step = 4, square_below = 32, max_area = 262144 },   -- 512x512 area per spec
+  gen_pro = { min = 16, wmax = 792, hmax = 688 },                                    -- aspect-ratio max per spec
+  pixflux_background = { min = 16, max = 400 },                                      -- same canvas as pixflux
+  image_to_pixelart_src = { min = 16, max = 2048 },                                  -- input decode canvas
+  output_size = { min = 16, max = 512 },                                             -- OutputSize (output canvas)
+  pro_flash = { min = 1 },                                                           -- ProFlashImageSize: positive, native contract checked upstream
 }
 
 -- ---------------------------------------------------------------------------
@@ -568,6 +587,75 @@ function shared.usage_meta(j)
   if j.usage.usd ~= nil then u.usd = j.usage.usd end
   if j.usage.generations ~= nil then u.generations = j.usage.generations end
   return u
+end
+
+-- Parse a string-typed size parameter ("64x64", "96x64"; case-insensitive x,
+-- whitespace tolerated) into two validated integers against a SIZES spec.
+-- Integer-typed parameters still arrive as numbers (typed args take
+-- precedence); this covers the string form so one schema serves both.
+-- Returns w, h or nil + error.
+function shared.parse_size(a, field, spec)
+  local v = a[field]
+  if v == nil or v == "" then return nil end
+  if type(v) == "table" then
+    local w = tonumber(v.width)
+    local h = tonumber(v.height)
+    if w == nil or h == nil then
+      return nil, field .. " must carry integer width and height (or a \"WxH\" string)"
+    end
+    local err = shared.check_size(w, h, spec)
+    if err then return nil, field .. ": " .. err end
+    return w, h
+  end
+  local s = tostring(v):lower():gsub("%s+", "")
+  local wstr, hstr = s:match("^(%d+)x(%d+)$")
+  if wstr == nil then
+    return nil, field .. " must be \"WxH\" (e.g. \"64x64\") or an object with width/height"
+  end
+  local w, h = tonumber(wstr), tonumber(hstr)
+  local err = shared.check_size(w, h, spec)
+  if err then return nil, field .. ": " .. err end
+  return w, h
+end
+
+-- Validate a parsed TargetPalette table (see parse_size for how it arrives):
+-- colors 2-256 hex '#rrggbb'; optional name (string, <=100 chars); optional
+-- max_colors 2-64; optional smart (beta boolean, single images only — the
+-- caller's description carries the single-image caveat). Returns the table
+-- ready to embed in a request body, or nil + error.
+function shared.check_palette(t)
+  if type(t) ~= "table" then
+    return nil, "target_palette must be a JSON object string (shape: {\"colors\": [\"#1a2b3c\", ...], \"name\": optional, \"max_colors\": optional, \"smart\": optional})"
+  end
+  if t.colors ~= nil then
+    if type(t.colors) ~= "table" or #t.colors < 2 or #t.colors > 256 then
+      return nil, "target_palette.colors must list 2-256 hex colours"
+    end
+    for i, c in ipairs(t.colors) do
+      if type(c) ~= "string" or c:match("^#[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]$") == nil then
+        return nil, "target_palette.colors[" .. i .. "] must be a hex colour like '#1a2b3c'"
+      end
+    end
+  end
+  if t.name ~= nil then
+    if type(t.name) ~= "string" or #t.name < 1 or #t.name > 100 then
+      return nil, "target_palette.name must be a string of 1-100 characters"
+    end
+  end
+  if t.max_colors ~= nil then
+    local mc = tonumber(t.max_colors)
+    if mc == nil or math.floor(mc) ~= mc or mc < 2 or mc > 64 then
+      return nil, "target_palette.max_colors must be an integer 2-64"
+    end
+    t.max_colors = mc
+  end
+  if t.smart ~= nil and type(t.smart) ~= "boolean" then
+    return nil, "target_palette.smart must be a boolean (beta: single images only)"
+  end
+  if t.colors == nil and t.max_colors == nil then
+    return nil, "target_palette needs colors (2-256 hex colours) and/or max_colors (2-64)"
+  end
+  return t
 end
 
 return shared

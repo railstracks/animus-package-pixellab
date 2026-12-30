@@ -214,6 +214,105 @@ do
   check("receipt meta passthrough", r.meta ~= nil and r.meta.usage ~= nil, true)
 end
 
+-- ---------------------------------------------------------------------------
+-- #4 helpers: parse_size, check_palette, extended check_size
+-- ---------------------------------------------------------------------------
+
+-- check_size extensions
+check("pixen 64x64 ok", shared.check_size(64, 64, shared.SIZES.pixen), nil)
+check("pixen 768x64 within caps ok", shared.check_size(768, 64, shared.SIZES.pixen), nil)
+check("pixen 776x64 over schema max", shared.check_size(776, 64, shared.SIZES.pixen) ~= nil, true)
+check("pixen 512x512 area ok", shared.check_size(512, 512, shared.SIZES.pixen), nil)
+check("pixen area over 512x512", shared.check_size(512, 516, shared.SIZES.pixen) ~= nil, true)
+check("pixen not divisible by 4", shared.check_size(66, 64, shared.SIZES.pixen) ~= nil, true)
+check("pixen 16x16 square-below-32 ok", shared.check_size(16, 16, shared.SIZES.pixen), nil)
+check("pixen 16x32 non-square below 32", shared.check_size(16, 32, shared.SIZES.pixen) ~= nil, true)
+check("pixen 32x48 non-square at 32 ok", shared.check_size(32, 48, shared.SIZES.pixen), nil)
+check("gen_pro 792x688 ok", shared.check_size(792, 688, shared.SIZES.gen_pro), nil)
+check("gen_pro 793 wide", shared.check_size(793, 100, shared.SIZES.gen_pro) ~= nil, true)
+check("gen_pro 689 high", shared.check_size(100, 689, shared.SIZES.gen_pro) ~= nil, true)
+check("gen_pro wide-tall mix ok", shared.check_size(792, 16, shared.SIZES.gen_pro), nil)
+check("pro_flash 1x1 ok (native upstream)", shared.check_size(1, 1, shared.SIZES.pro_flash), nil)
+check("pro_flash 0 rejected", shared.check_size(0, 10, shared.SIZES.pro_flash) ~= nil, true)
+check("output_size 512 ok", shared.check_size(512, 512, shared.SIZES.output_size), nil)
+check("output_size 513 rejected", shared.check_size(513, 16, shared.SIZES.output_size) ~= nil, true)
+
+-- parse_size
+do
+  local a = { image_size = "64x64" }
+  local w, h = shared.parse_size(a, "image_size", shared.SIZES.pixen)
+  check("parse_size string", tostring(w) .. "x" .. tostring(h), "64x64")
+end
+do
+  local a = { image_size = "96X64" }
+  local w, h = shared.parse_size(a, "image_size", shared.SIZES.pixen)
+  check("parse_size capital X", tostring(w) .. "x" .. tostring(h), "96x64")
+end
+do
+  local a = { image_size = " 64 x 64 " }
+  local w, h = shared.parse_size(a, "image_size", shared.SIZES.pixen)
+  check("parse_size whitespace tolerated", tostring(w) .. "x" .. tostring(h), "64x64")
+end
+do
+  local a = { image_size = { width = 64, height = 64 } }
+  local w, h = shared.parse_size(a, "image_size", shared.SIZES.pixen)
+  check("parse_size object form", tostring(w) .. "x" .. tostring(h), "64x64")
+end
+do
+  local a = { image_size = "66x64" }
+  local w, err = shared.parse_size(a, "image_size", shared.SIZES.pixen)
+  check("parse_size invalid rejected", w == nil and err ~= nil and err:find("divisible") ~= nil, true)
+end
+do
+  local a = { image_size = "64" }
+  local w, err = shared.parse_size(a, "image_size", shared.SIZES.pixen)
+  check("parse_size missing x rejected", w == nil and err ~= nil, true)
+end
+do
+  local a = {}
+  local w, err = shared.parse_size(a, "image_size", shared.SIZES.pixen)
+  check("parse_size absent nil", w == nil and err == nil, true)
+end
+
+-- check_palette
+do
+  local p, err = shared.check_palette({ colors = { "#081820", "#346856", "#88c070", "#e0f8d0" }, name = "Game Boy" })
+  check("palette gb ok", p ~= nil and #p.colors == 4 and p.name == "Game Boy", true)
+end
+do
+  local p, err = shared.check_palette({ max_colors = 8 })
+  check("palette max_colors only ok", p ~= nil and p.max_colors == 8, true)
+end
+do
+  local _, err = shared.check_palette({ colors = { "#081820" } })
+  check("palette single color rejected", err ~= nil and err:find("2-256") ~= nil, true)
+end
+do
+  local _, err = shared.check_palette({ colors = { "081820", "#346856" } })
+  check("palette missing hash rejected", err ~= nil and err:find("hex") ~= nil, true)
+end
+do
+  local _, err = shared.check_palette({ colors = { "#081820", "#346856" }, max_colors = 100 })
+  check("palette max_colors 100 rejected", err ~= nil and err:find("2-64") ~= nil, true)
+end
+do
+  local _, err = shared.check_palette({ colors = { "#081820", "#346856" }, name = string.rep("x", 101) })
+  check("palette name too long rejected", err ~= nil and err:find("100") ~= nil, true)
+end
+do
+  local _, err = shared.check_palette({ colors = { "#081820", "#346856" }, smart = "yes" })
+  check("palette smart non-bool rejected", err ~= nil and err:find("boolean") ~= nil, true)
+end
+do
+  local _, err = shared.check_palette({ name = "empty" })
+  check("palette needs colors or cap", err ~= nil and err:find("colors") ~= nil, true)
+end
+do
+  local _, err = shared.check_palette("64x64")
+  check("palette non-table rejected", err ~= nil, true)
+end
+
+-- timeout plumbing (0.1.4): slow_timeout_s resolution + opts passthrough
 -- timeout plumbing (0.1.4): slow_timeout_s resolution + opts passthrough
 local saved_state = _G.pkg_state or {}
 do

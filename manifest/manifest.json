@@ -39,7 +39,7 @@
     {
       "name": "generate pixflux",
       "kind": "action",
-      "description": "Text-to-image generation (Pixflux model). Width/height 16-400 each, area between 32x32 and 400x400 (e.g. 64x64, 128x96). Optional style enums (outline, shading, detail, view, direction) are weakly guiding; init_image/color_image are filespace paths; seed for reproducibility. Output: one PNG file (flat name: pixflux-<timestamp>_s<seed>.png, or your filename). Optional background_removal_task (remove_simple_background / remove_complex_background) controls background-removal complexity on v2.",
+      "description": "Text-to-image generation (Pixflux model). Width/height 16-400 each, area between 32x32 and 400x400 (e.g. 64x64, 128x96). Optional style enums (outline, shading, detail, view, direction) are weakly guiding; init_image/color_image are filespace paths; seed for reproducibility. Output: one PNG file (flat name: pixflux-<timestamp>_s<seed>.png, or your filename). Optional background_removal_task (remove_simple_background / remove_complex_background) controls background-removal complexity on v2. Upstream's guidance for new work: 'create pixen' when you want speed, 'generate pro' for the best quality.",
       "parameters": {
         "description": {
           "type": "string",
@@ -116,7 +116,7 @@
     {
       "name": "generate bitforge",
       "kind": "action",
-      "description": "Style-transfer generation (Bitforge model): generate from a description while transferring the style of a style_image. Width/height 16-200 each, area at most 200x200. Supports inpainting (inpainting_image + mask_image), forced palette, transparent background, skeleton guidance. Output: one PNG file (flat name: bitforge-<timestamp>_s<seed>.png, or your filename).",
+      "description": "Style-transfer generation (Bitforge model): generate from a description while transferring the style of a style_image. Width/height 16-200 each, area at most 200x200. Supports inpainting (inpainting_image + mask_image), forced palette, transparent background, skeleton guidance. Output: one PNG file (flat name: bitforge-<timestamp>_s<seed>.png, or your filename). Upstream's guidance for new work: 'create pixen' when you want speed, 'generate pro' for the best quality.",
       "parameters": {
         "description": {
           "type": "string",
@@ -608,6 +608,423 @@
         }
       },
       "script_file": "scripts/upload.lua"
+    },
+    {
+      "name": "create pixen",
+      "kind": "action",
+      "description": "Fast text-to-image generation, sizes up to 768px (Pixen engine; upstream's stated route when you want speed). Width/height 16-768, divisible by 4, area max 512x512, square when either side is below 32 (pass image_size as \"WxH\"). Optional style enums (outline, detail, view, direction), no_background, background_removal_task, seed, enhance_prompt (auto-expands your description; meta.enhanced and meta.enhance_usage report it). Sync: returns the image files directly.",
+      "parameters": {
+        "description": {
+          "type": "string",
+          "required": true
+        },
+        "image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" (e.g. \"64x64\"): 16-768 each, divisible by 4, area max 512x512, square below 32."
+        },
+        "outline": {
+          "type": "string",
+          "required": false
+        },
+        "detail": {
+          "type": "string",
+          "required": false,
+          "description": "low detail | medium detail | highly detailed (API default: highly detailed)"
+        },
+        "view": {
+          "type": "string",
+          "required": false
+        },
+        "direction": {
+          "type": "string",
+          "required": false
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false
+        },
+        "background_removal_task": {
+          "type": "string",
+          "required": false
+        },
+        "seed": {
+          "type": "integer",
+          "required": false
+        },
+        "enhance_prompt": {
+          "type": "boolean",
+          "required": false
+        },
+        "filename": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "script_file": "scripts/create_pixen.lua"
+    },
+    {
+      "name": "create pro flash",
+      "kind": "action",
+      "description": "One native pixel-art image with the Pro Flash engine, optional left-box style image and target palette (beta). Five image generation units provisionally — run 'pro flash cost' first when the size is unusual. Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
+      "parameters": {
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "1-2000 characters"
+        },
+        "image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" native dimensions, checked against the operation's canvas contract upstream"
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false
+        },
+        "style_image": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path; needs style_image_size"
+        },
+        "style_image_size": {
+          "type": "string",
+          "required": false,
+          "description": "\"WxH\" of the style image (required with style_image)"
+        },
+        "style_options": {
+          "type": "string",
+          "required": false,
+          "description": "JSON object string of trait toggles: {\"color_palette\": bool, \"outline\": bool, \"detail\": bool, \"shading\": bool} — which visual traits to copy from the style image"
+        },
+        "target_palette": {
+          "type": "string",
+          "required": false,
+          "description": "beta — JSON object string: {\"colors\": [2-256 hex colours like \"#1a2b3c\"], \"name\": optional (max 100 chars), \"max_colors\": optional 2-64, \"smart\": optional boolean (beta: single images only)}; validated before the call"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false,
+          "description": "recorded seed; the same seed does not promise the same image"
+        },
+        "project_id": {
+          "type": "string",
+          "required": false,
+          "description": "uuid — attach the result to a Pro Flash project"
+        }
+      },
+      "script_file": "scripts/create_pro_flash.lua"
+    },
+    {
+      "name": "generate pro",
+      "kind": "action",
+      "description": "Best-quality text-to-image generation (generate-image-v2; upstream's best-quality route), with optional reference images (up to 4, subject guidance), style image, and target palette (beta). Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
+      "parameters": {
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "1-4000 characters"
+        },
+        "image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\": 16 wide to 792, 16 high to 688 (aspect-ratio max per spec)"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false
+        },
+        "reference_images": {
+          "type": "string",
+          "required": false,
+          "description": "up to 4 filespace paths, comma-separated; needs reference_image_size"
+        },
+        "reference_image_size": {
+          "type": "string",
+          "required": false,
+          "description": "\"WxH\" applied to each reference image (required with reference_images)"
+        },
+        "style_image": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path; pixel size and style reference; needs style_image_size"
+        },
+        "style_image_size": {
+          "type": "string",
+          "required": false,
+          "description": "\"WxH\" of the style image (required with style_image)"
+        },
+        "style_usage_description": {
+          "type": "string",
+          "required": false,
+          "description": "how the style image should be used (max 500 chars)"
+        },
+        "style_options": {
+          "type": "string",
+          "required": false,
+          "description": "JSON object string of trait toggles: {\"color_palette\": bool, \"outline\": bool, \"detail\": bool, \"shading\": bool}"
+        },
+        "target_palette": {
+          "type": "string",
+          "required": false,
+          "description": "beta — JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
+        }
+      },
+      "script_file": "scripts/generate_pro.lua"
+    },
+    {
+      "name": "generate style",
+      "kind": "action",
+      "description": "Generate in the style of 1-4 reference images (generate-with-style-v2). image_size is REMOVED upstream — the style images' dimensions drive the output size. Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
+      "parameters": {
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "what to generate; 1-2000 characters"
+        },
+        "style_images": {
+          "type": "string",
+          "required": true,
+          "description": "1-4 filespace paths, comma-separated"
+        },
+        "style_image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" of the style images (max 512 each; matches the model)"
+        },
+        "style_description": {
+          "type": "string",
+          "required": false,
+          "description": "description of the style to match (max 500 chars)"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false
+        },
+        "target_palette": {
+          "type": "string",
+          "required": false,
+          "description": "beta — JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
+        }
+      },
+      "script_file": "scripts/generate_style.lua"
+    },
+    {
+      "name": "generate background",
+      "kind": "action",
+      "description": "Tileable background generation (create-image-pixflux-background; same canvas family as generate pixflux). Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
+      "parameters": {
+        "description": {
+          "type": "string",
+          "required": true
+        },
+        "image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\": 16-400 each"
+        },
+        "negative_description": {
+          "type": "string",
+          "required": false,
+          "description": "(deprecated upstream) what to avoid"
+        },
+        "text_guidance_scale": {
+          "type": "string",
+          "required": false,
+          "description": "1-20, how closely to follow the description"
+        },
+        "outline": {
+          "type": "string",
+          "required": false
+        },
+        "shading": {
+          "type": "string",
+          "required": false
+        },
+        "detail": {
+          "type": "string",
+          "required": false
+        },
+        "view": {
+          "type": "string",
+          "required": false
+        },
+        "direction": {
+          "type": "string",
+          "required": false
+        },
+        "isometric": {
+          "type": "boolean",
+          "required": false
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false
+        },
+        "background_removal_task": {
+          "type": "string",
+          "required": false
+        },
+        "init_image": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path; + init_image_strength (1-999)"
+        },
+        "init_image_strength": {
+          "type": "integer",
+          "required": false
+        },
+        "color_image": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path; forced palette"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false
+        }
+      },
+      "script_file": "scripts/generate_background.lua"
+    },
+    {
+      "name": "pro flash capabilities",
+      "kind": "action",
+      "description": "What the Pro Flash engine can do right now (sizes, limits, feature flags). Free read; pair with 'pro flash cost' before unusual sizes.",
+      "parameters": {},
+      "script_file": "scripts/pro_flash_capabilities.lua"
+    },
+    {
+      "name": "pro flash cost",
+      "kind": "action",
+      "description": "Current Pro Flash pricing in generation units: separate provisional first-image and V3 rotation components; finishing an already-paid preview only charges the rotations component, and a one-direction object finalization is free. Free read.",
+      "parameters": {
+        "operation": {
+          "type": "string",
+          "required": true,
+          "description": "create | edit | inpaint | character | object"
+        },
+        "width": {
+          "type": "integer",
+          "required": true
+        },
+        "height": {
+          "type": "integer",
+          "required": true
+        },
+        "n_directions": {
+          "type": "integer",
+          "required": false,
+          "description": "for character/object rotations"
+        }
+      },
+      "script_file": "scripts/pro_flash_cost.lua"
+    },
+    {
+      "name": "image to pixelart",
+      "kind": "action",
+      "description": "Convert an image to pixel art (image-to-pixelart). Takes the source file (filespace path), the pixel-art canvas size (image_size, 16-2048) and the returned image size (output_size, 16-512); optional text_guidance_scale (1-20), fixer (stays closer to the source's colors and details), seed. Sync: returns the converted image file directly.",
+      "parameters": {
+        "image": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path of the source image"
+        },
+        "image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" pixel-art canvas: 16-2048 each"
+        },
+        "output_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" returned image: 16-512 each"
+        },
+        "text_guidance_scale": {
+          "type": "string",
+          "required": false,
+          "description": "1-20; how closely to follow pixel art style"
+        },
+        "fixer": {
+          "type": "boolean",
+          "required": false
+        },
+        "seed": {
+          "type": "integer",
+          "required": false
+        },
+        "filename": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "script_file": "scripts/image_to_pixelart.lua"
+    },
+    {
+      "name": "image to pixelart pro",
+      "kind": "action",
+      "description": "Higher-fidelity image-to-pixel-art conversion (image-to-pixelart-pro) with optional style instructions and target palette (beta). Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
+      "parameters": {
+        "image": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path of the source image"
+        },
+        "description": {
+          "type": "string",
+          "required": false,
+          "description": "optional extra style instructions; 1-2000 characters"
+        },
+        "target_palette": {
+          "type": "string",
+          "required": false,
+          "description": "beta — JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false
+        }
+      },
+      "script_file": "scripts/image_to_pixelart_pro.lua"
+    },
+    {
+      "name": "image to pixelart pro flash",
+      "kind": "action",
+      "description": "Pro Flash image-to-pixel-art conversion (image-to-pixelart-pro-flash). Costs 6 generations per image (pinned spec); run 'pro flash cost' for current pricing. Optional style instructions, target palette (beta), project_id. Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
+      "parameters": {
+        "image": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path of the source image"
+        },
+        "description": {
+          "type": "string",
+          "required": false,
+          "description": "optional extra style instructions; 1-2000 characters"
+        },
+        "target_palette": {
+          "type": "string",
+          "required": false,
+          "description": "beta — JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false
+        },
+        "project_id": {
+          "type": "string",
+          "required": false,
+          "description": "uuid — attach the result to a Pro Flash project"
+        }
+      },
+      "script_file": "scripts/image_to_pixelart_pro_flash.lua"
     }
   ]
 }

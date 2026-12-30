@@ -20,6 +20,16 @@ Source of truth: the PixelLab v2 OpenAPI spec at
 | `inpaint` | POST `/v2/inpaint` | Mask-guided editing |
 | `skeleton estimate` | POST `/v2/estimate-skeleton` | Image → 18 labeled keypoints |
 | `balance get` | GET `/v2/balance` | USD credits + subscription generations |
+| `create pixen` | POST `/v2/create-image-pixen` | Fast text → pixel art (÷4 sizes, up to 768px; area ≤ 512×512) |
+| `create pro flash` | POST `/v2/create-image-pro-flash` | Pro Flash native pixel-art image (job; ~5 generations provisional) |
+| `generate pro` | POST `/v2/generate-image-v2` | Best-quality generation + reference images (job) |
+| `generate style` | POST `/v2/generate-with-style-v2` | Style-reference generation, 1–4 style images (job) |
+| `generate background` | POST `/v2/create-image-pixflux-background` | Tileable backgrounds (job) |
+| `pro flash capabilities` | GET `/v2/pro-flash/capabilities` | Pro Flash feature document (free) |
+| `pro flash cost` | GET `/v2/pro-flash/cost` | Pro Flash pricing by operation + size (free) |
+| `image to pixelart` | POST `/v2/image-to-pixelart` | Image → pixel art conversion, sync |
+| `image to pixelart pro` | POST `/v2/image-to-pixelart-pro` | Higher-fidelity conversion (job) |
+| `image to pixelart pro flash` | POST `/v2/image-to-pixelart-pro-flash` | Pro Flash conversion (job; 6 generations/image) |
 | `job get` | GET `/v2/background-jobs/{job_id}` | Poll a background job; write result images when completed |
 | `job cancel` | DELETE `/v2/background-jobs/{job_id}` | Cancel a still-processing job (queue position, freeing slot) |
 | `upload` | POST `/v2/uploads` (or `/{ticket}`) | Store an image 3 days; returns the ref tools accept — free |
