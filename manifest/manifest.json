@@ -782,6 +782,747 @@
       "script_file": "scripts/rotate_8_pro.lua"
     },
     {
+      "name": "create character",
+      "kind": "action",
+      "description": "Create a character, upstream's recommended entry point (create-character-v3): from a south-facing reference_image (generates the other directions, 4 or 8 views) or from scratch off the description. description is used as prompt + display name; optional name/view/template_id/image_size (32-256), outline/detail hints (from-scratch mode, soft), enhance_prompt, paperdoll_base (bare, for the equipment system). Answers 200 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed. The character lands in your library when it completes.",
+      "parameters": {
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "what the character looks like; prompt + display name, 1-2000 characters"
+        },
+        "reference_image": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path of a south-facing reference (PNG/JPEG) - reference mode"
+        },
+        "direction_images": {
+          "type": "string",
+          "required": false,
+          "description": "reference mode only: JSON object {direction: path} of sprites you already drew; with n_directions 4 only east/north/west may appear"
+        },
+        "n_directions": {
+          "type": "integer",
+          "required": false,
+          "description": "reference mode only: 4 (south/east/north/west) or 8 (full rotation)"
+        },
+        "image_size": {
+          "type": "string",
+          "required": false,
+          "description": "output frame size \"WxH\", 32-256 each"
+        },
+        "view": {
+          "type": "string",
+          "required": false,
+          "description": "side/low top-down/high top-down"
+        },
+        "template_id": {
+          "type": "string",
+          "required": false,
+          "description": "body type for skeleton reconstruction (mannequin/bear/cat/dog/horse/lion)"
+        },
+        "name": {
+          "type": "string",
+          "required": false,
+          "description": "display name"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false,
+          "description": "0 for random"
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false
+        },
+        "outline": {
+          "type": "string",
+          "required": false,
+          "description": "outline style hint (from-scratch mode, soft guidance)"
+        },
+        "detail": {
+          "type": "string",
+          "required": false,
+          "description": "detail level hint (from-scratch mode, soft guidance)"
+        },
+        "enhance_prompt": {
+          "type": "boolean",
+          "required": false,
+          "description": "auto-expand the description into a richer prompt"
+        },
+        "paperdoll_base": {
+          "type": "boolean",
+          "required": false,
+          "description": "draw bare (underwear, bald, barefoot) to dress with swappable equipment"
+        }
+      },
+      "script_file": "scripts/create_character.lua"
+    },
+    {
+      "name": "create character pro",
+      "kind": "action",
+      "description": "Create a character with the Pro engine (create-character-pro): method create_with_style (text-driven; reference_image treated as style), create_from_concept (concept_image up to 1024) or rotate_character (reference_image up to 168). style_character_id borrows the style of one of your existing characters. image_size required (\"WxH\", 32-168). Cost: dynamic - typically 10-25 generations depending on output size. Answers 200 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed. The character lands in your library when it completes.",
+      "parameters": {
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "1-2000 characters"
+        },
+        "image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\", 32-168 each"
+        },
+        "method": {
+          "type": "string",
+          "required": false,
+          "description": "create_with_style (default) / create_from_concept / rotate_character"
+        },
+        "reference_image": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path, max 168x168 (style ref or rotate source)"
+        },
+        "concept_image": {
+          "type": "string",
+          "required": false,
+          "description": "concept art filespace path, max 1024x1024 (create_from_concept only)"
+        },
+        "style_character_id": {
+          "type": "string",
+          "required": false,
+          "description": "ID of one of your existing 8/4-direction characters as style reference"
+        },
+        "style_description": {
+          "type": "string",
+          "required": false,
+          "description": "free-text style hint, max 2000 characters"
+        },
+        "view": {
+          "type": "string",
+          "required": false,
+          "description": "side/low top-down/high top-down"
+        },
+        "template_id": {
+          "type": "string",
+          "required": false,
+          "description": "body type for skeleton reconstruction"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false,
+          "description": "0 for random"
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false
+        },
+        "target_palette": {
+          "type": "string",
+          "required": false,
+          "description": "JSON {\"colors\": [...], \"name\": ..., \"max_colors\": n}"
+        },
+        "paperdoll_base": {
+          "type": "boolean",
+          "required": false
+        }
+      },
+      "script_file": "scripts/create_character_pro.lua"
+    },
+    {
+      "name": "create character pro flash",
+      "kind": "action",
+      "description": "Create a character with Pro Flash (create-character-pro-flash, answers 202) - run 'pro flash cost' first to price the call. From text (image_size defaults to 64x64) or from an existing south-facing image: first_frame (filespace path) XOR source_image_id (an owned library image ID). Optional style_image + style_image_size (+style_options trait toggles), template_id (mannequin/bear/cat/dog/horse/lion/custom), paperdoll_base. Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed. The character lands in your library when it completes.",
+      "parameters": {
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "1-2000 characters"
+        },
+        "first_frame": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path of a south-facing PNG; mutually exclusive with source_image_id"
+        },
+        "source_image_id": {
+          "type": "string",
+          "required": false,
+          "description": "an owned south-facing image ID; mutually exclusive with first_frame"
+        },
+        "name": {
+          "type": "string",
+          "required": false,
+          "description": "display name, max 200 characters"
+        },
+        "view": {
+          "type": "string",
+          "required": false,
+          "description": "side/low top-down/high top-down"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false,
+          "description": "0 for random"
+        },
+        "image_size": {
+          "type": "string",
+          "required": false,
+          "description": "\"WxH\"; defaults to 64x64 for text creation"
+        },
+        "style_image": {
+          "type": "string",
+          "required": false,
+          "description": "style reference filespace path"
+        },
+        "style_image_size": {
+          "type": "string",
+          "required": false,
+          "description": "style_image's true size \"WxH\" - required with style_image"
+        },
+        "style_options": {
+          "type": "string",
+          "required": false,
+          "description": "JSON of trait toggles: {\"color_palette\": bool, \"outline\": bool, \"detail\": bool, \"shading\": bool}"
+        },
+        "target_palette": {
+          "type": "string",
+          "required": false,
+          "description": "JSON {\"colors\": [...], \"name\": ..., \"max_colors\": n}"
+        },
+        "n_directions": {
+          "type": "integer",
+          "required": false,
+          "description": "fixed at 8 on this route"
+        },
+        "template_id": {
+          "type": "string",
+          "required": false,
+          "description": "mannequin/bear/cat/dog/horse/lion/custom"
+        },
+        "paperdoll_base": {
+          "type": "boolean",
+          "required": false
+        }
+      },
+      "script_file": "scripts/create_character_pro_flash.lua"
+    },
+    {
+      "name": "create character 4 directions",
+      "kind": "action",
+      "description": "Create a 4-direction character (create-character-with-4-directions): south/east/north/west from one description; optional per-direction reference images you already drew via directions (JSON object, east/north/west only). image_size required (\"WxH\", 16-128; canvas runs ~40% larger for animation room); view adds oblique (max 128x128); optional proportions (JSON preset or custom), color_image + force_colors, outline/shading/detail hints. Answers 200 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed. The character lands in your library when it completes.",
+      "parameters": {
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "1-2000 characters"
+        },
+        "image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\", 16-128 each"
+        },
+        "view": {
+          "type": "string",
+          "required": false,
+          "description": "side/low top-down/high top-down/oblique (oblique max 128x128)"
+        },
+        "text_guidance_scale": {
+          "type": "string",
+          "required": false,
+          "description": "number 1-20; how closely to follow the description"
+        },
+        "outline": {
+          "type": "string",
+          "required": false,
+          "description": "outline style hint (soft)"
+        },
+        "shading": {
+          "type": "string",
+          "required": false,
+          "description": "shading style hint (soft)"
+        },
+        "detail": {
+          "type": "string",
+          "required": false,
+          "description": "detail level hint (soft)"
+        },
+        "isometric": {
+          "type": "boolean",
+          "required": false
+        },
+        "color_image": {
+          "type": "string",
+          "required": false,
+          "description": "color palette reference filespace path"
+        },
+        "force_colors": {
+          "type": "boolean",
+          "required": false,
+          "description": "force colors from color_image"
+        },
+        "proportions": {
+          "type": "string",
+          "required": false,
+          "description": "JSON: preset {\"name\": \"chibi\"} (default/chibi/cartoon/stylized/realistic_male/realistic_female/heroic) or custom {\"head_size\": 0.5, ...}"
+        },
+        "template_id": {
+          "type": "string",
+          "required": false,
+          "description": "e.g. mannequin, or bear/cat/dog/horse/lion for quadrupeds"
+        },
+        "directions": {
+          "type": "string",
+          "required": false,
+          "description": "JSON object {direction: path} of reference images you already drew (east/north/west only)"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false,
+          "description": "0 for random"
+        }
+      },
+      "script_file": "scripts/create_character_4_directions.lua"
+    },
+    {
+      "name": "character state create",
+      "kind": "action",
+      "description": "Add a state to an existing character (create-character-state): describe the change in edit_description ('now wearing armor', 'wounded') and the engine redraws every rotation. character_id comes from your library. Optional state_name, override_frame_size (\"WxH\" 32-256, room for big additions like wings), use_color_palette_from_reference (keep the palette consistent), paperdoll_base. Answers 200 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed. The character lands in your library when it completes.",
+      "parameters": {
+        "character_id": {
+          "type": "string",
+          "required": true,
+          "description": "ID of the source character"
+        },
+        "edit_description": {
+          "type": "string",
+          "required": false,
+          "description": "what the state changes, max 2000 characters"
+        },
+        "state_name": {
+          "type": "string",
+          "required": false,
+          "description": "name for the new state, max 100 characters"
+        },
+        "override_frame_size": {
+          "type": "string",
+          "required": false,
+          "description": "\"WxH\" 32-256; larger canvas for big additions"
+        },
+        "use_color_palette_from_reference": {
+          "type": "boolean",
+          "required": false,
+          "description": "snap edits to the source character's palette"
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false
+        },
+        "target_palette": {
+          "type": "string",
+          "required": false,
+          "description": "JSON {\"colors\": [...], \"name\": ..., \"max_colors\": n}"
+        },
+        "paperdoll_base": {
+          "type": "boolean",
+          "required": false,
+          "description": "make a bare base for the equipment system"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false,
+          "description": "0 for random"
+        }
+      },
+      "script_file": "scripts/character_state_create.lua"
+    },
+    {
+      "name": "character animate",
+      "kind": "action",
+      "description": "Animate an existing library character (animate-character): one job PER DIRECTION, grouped under one animation_group_id. Modes: skeleton-v3 (own skeleton + template_animation_id + motion_adjustments sliders), v3, pixminimax (template_action clips: walking/punch/high kick/...), pro. frame_count 3-40; directions limits the set; direction_prompts overrides per direction (v3/pixminimax); custom_start_frame/end_frame/keep_first_frame shape the clip. Answers 200 with one job id PER DIRECTION: take data.job_ids (with data.directions), then call 'job get <job id>' for each until completed or failed. The clips land in your library when they complete.",
+      "parameters": {
+        "character_id": {
+          "type": "string",
+          "required": true,
+          "description": "ID of the character to animate"
+        },
+        "action_description": {
+          "type": "string",
+          "required": false,
+          "description": "the motion, e.g. 'walking' (max 2000 characters)"
+        },
+        "animation_name": {
+          "type": "string",
+          "required": false,
+          "description": "name for the animation (defaults to the action description)"
+        },
+        "animation_group_id": {
+          "type": "string",
+          "required": false,
+          "description": "of an existing animation: adds directions to it"
+        },
+        "description": {
+          "type": "string",
+          "required": false,
+          "description": "override the character's stored description, max 2000 characters"
+        },
+        "mode": {
+          "type": "string",
+          "required": false,
+          "description": "skeleton-v3/v3/pixminimax/pro"
+        },
+        "template_animation_id": {
+          "type": "string",
+          "required": false,
+          "description": "template clip ID (skeleton-v3 default)"
+        },
+        "template_action": {
+          "type": "string",
+          "required": false,
+          "description": "website template: walking/running/full sprinting/idle breathing/punch/high kick/swoop kick/two punch combo/uppercut"
+        },
+        "motion_adjustments": {
+          "type": "string",
+          "required": false,
+          "description": "skeleton-v3 + template only: JSON sliders {\"arm_swing\": n, \"stride\": n, \"posture\": n, \"leg_extension\": n}"
+        },
+        "direction_prompts": {
+          "type": "string",
+          "required": false,
+          "description": "v3/pixminimax: JSON {direction: prompt} for directions needing their own"
+        },
+        "frame_count": {
+          "type": "integer",
+          "required": false,
+          "description": "3-40"
+        },
+        "custom_start_frame": {
+          "type": "string",
+          "required": false,
+          "description": "custom starting pose (v3/pixminimax)"
+        },
+        "end_frame": {
+          "type": "string",
+          "required": false,
+          "description": "target pose to interpolate toward (v3/pixminimax)"
+        },
+        "keep_first_frame": {
+          "type": "boolean",
+          "required": false,
+          "description": "keep the reference frame as frame 0"
+        },
+        "subject_description": {
+          "type": "string",
+          "required": false,
+          "description": "pixminimax only: what the character is, one noun phrase (max 1000)"
+        },
+        "initial_pose": {
+          "type": "string",
+          "required": false,
+          "description": "pixminimax only: the first frame's pose (max 300)"
+        },
+        "directions": {
+          "type": "string",
+          "required": false,
+          "description": "comma-separated: which directions to animate"
+        },
+        "isometric": {
+          "type": "boolean",
+          "required": false
+        },
+        "color_image": {
+          "type": "string",
+          "required": false,
+          "description": "color palette reference filespace path"
+        },
+        "force_colors": {
+          "type": "boolean",
+          "required": false,
+          "description": "force colors from color_image"
+        },
+        "target_palette": {
+          "type": "string",
+          "required": false,
+          "description": "JSON {\"colors\": [...], \"name\": ..., \"max_colors\": n}"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false,
+          "description": "0 for random"
+        },
+        "enhance_prompt": {
+          "type": "boolean",
+          "required": false,
+          "description": "auto-expand the action into a richer motion description"
+        }
+      },
+      "script_file": "scripts/character_animate.lua"
+    },
+    {
+      "name": "character animation create",
+      "kind": "action",
+      "description": "Add motion to an existing character via /characters/animations - the same request schema and per-direction job results as 'character animate'; this is the route upstream's section text names for adding motion. Answers 200 with one job id PER DIRECTION: take data.job_ids (with data.directions), then call 'job get <job id>' for each until completed or failed. The clips land in your library when they complete.",
+      "parameters": {
+        "character_id": {
+          "type": "string",
+          "required": true,
+          "description": "ID of the character to animate"
+        },
+        "action_description": {
+          "type": "string",
+          "required": false,
+          "description": "the motion, e.g. 'walking' (max 2000 characters)"
+        },
+        "animation_name": {
+          "type": "string",
+          "required": false,
+          "description": "name for the animation"
+        },
+        "animation_group_id": {
+          "type": "string",
+          "required": false,
+          "description": "of an existing animation: adds directions to it"
+        },
+        "description": {
+          "type": "string",
+          "required": false,
+          "description": "override the character's stored description"
+        },
+        "mode": {
+          "type": "string",
+          "required": false,
+          "description": "skeleton-v3/v3/pixminimax/pro"
+        },
+        "template_animation_id": {
+          "type": "string",
+          "required": false,
+          "description": "template clip ID (skeleton-v3 default)"
+        },
+        "template_action": {
+          "type": "string",
+          "required": false,
+          "description": "walking/running/full sprinting/idle breathing/punch/high kick/swoop kick/two punch combo/uppercut"
+        },
+        "motion_adjustments": {
+          "type": "string",
+          "required": false,
+          "description": "skeleton-v3 + template only: JSON sliders"
+        },
+        "direction_prompts": {
+          "type": "string",
+          "required": false,
+          "description": "v3/pixminimax: JSON {direction: prompt}"
+        },
+        "frame_count": {
+          "type": "integer",
+          "required": false,
+          "description": "3-40"
+        },
+        "custom_start_frame": {
+          "type": "string",
+          "required": false,
+          "description": "custom starting pose (v3/pixminimax)"
+        },
+        "end_frame": {
+          "type": "string",
+          "required": false,
+          "description": "target pose (v3/pixminimax)"
+        },
+        "keep_first_frame": {
+          "type": "boolean",
+          "required": false
+        },
+        "subject_description": {
+          "type": "string",
+          "required": false,
+          "description": "pixminimax only (max 1000)"
+        },
+        "initial_pose": {
+          "type": "string",
+          "required": false,
+          "description": "pixminimax only (max 300)"
+        },
+        "directions": {
+          "type": "string",
+          "required": false,
+          "description": "comma-separated direction names"
+        },
+        "isometric": {
+          "type": "boolean",
+          "required": false
+        },
+        "color_image": {
+          "type": "string",
+          "required": false
+        },
+        "force_colors": {
+          "type": "boolean",
+          "required": false
+        },
+        "target_palette": {
+          "type": "string",
+          "required": false
+        },
+        "seed": {
+          "type": "integer",
+          "required": false,
+          "description": "0 for random"
+        },
+        "enhance_prompt": {
+          "type": "boolean",
+          "required": false
+        }
+      },
+      "script_file": "scripts/character_animation_create.lua"
+    },
+    {
+      "name": "create object",
+      "kind": "action",
+      "description": "Create a one-direction object (create-1-direction-object) into your library. Uses the Pro Tools: 10-25 generations per call depending on result size. size is a square 16-256; view is top-down or sidescroller; style via style_images (comma-separated paths); item_descriptions for multi-object sheets. Answers 200 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed. The object lands in your library when it completes.",
+      "parameters": {
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "1-2000 characters"
+        },
+        "size": {
+          "type": "integer",
+          "required": false,
+          "description": "square, 16-256"
+        },
+        "view": {
+          "type": "string",
+          "required": false,
+          "description": "top-down/sidescroller"
+        },
+        "style_images": {
+          "type": "string",
+          "required": false,
+          "description": "style reference filespace paths, comma-separated (max 256x256 each)"
+        },
+        "item_descriptions": {
+          "type": "string",
+          "required": false,
+          "description": "JSON array of strings: per-object descriptions for multi-object sheets"
+        },
+        "target_palette": {
+          "type": "string",
+          "required": false,
+          "description": "JSON {\"colors\": [...], \"name\": ..., \"max_colors\": n}"
+        }
+      },
+      "script_file": "scripts/create_object.lua"
+    },
+    {
+      "name": "create object 8 directions",
+      "kind": "action",
+      "description": "Create an 8-direction object (create-8-direction-object) into your library. Uses the Pro Tools: 10-25 generations per call. From text, or from reference_image (rotates that exact image); style via style_image or style_object_id (one of your existing objects). size is a square 24-168 (below 24 the angles blur, above 168 rejected). Answers 200 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed. The object lands in your library when it completes.",
+      "parameters": {
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "1-2000 characters"
+        },
+        "size": {
+          "type": "integer",
+          "required": false,
+          "description": "square, 24-168"
+        },
+        "view": {
+          "type": "string",
+          "required": false,
+          "description": "side/low top-down/high top-down"
+        },
+        "reference_image": {
+          "type": "string",
+          "required": false,
+          "description": "rotates this exact image into 8 directions"
+        },
+        "style_image": {
+          "type": "string",
+          "required": false,
+          "description": "creates a new object in this image's style"
+        },
+        "style_object_id": {
+          "type": "string",
+          "required": false,
+          "description": "ID of one of your existing 8-direction objects as style reference"
+        },
+        "target_palette": {
+          "type": "string",
+          "required": false,
+          "description": "JSON {\"colors\": [...], \"name\": ..., \"max_colors\": n}"
+        }
+      },
+      "script_file": "scripts/create_object_8_directions.lua"
+    },
+    {
+      "name": "create object pro flash",
+      "kind": "action",
+      "description": "Create an object with Pro Flash (create-object-pro-flash, answers 202) - run 'pro flash cost' first. From text (image_size defaults to 64x64) or from an existing south-facing image: first_frame XOR source_image_id (reuse makes one-direction finalization free - only rotations charge). n_directions 1 or 8 (default 8). Optional style_image + style_image_size (+style_options). Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed. The object lands in your library when it completes.",
+      "parameters": {
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "1-2000 characters"
+        },
+        "first_frame": {
+          "type": "string",
+          "required": false,
+          "description": "south-facing PNG filespace path; mutually exclusive with source_image_id"
+        },
+        "source_image_id": {
+          "type": "string",
+          "required": false,
+          "description": "owned south-facing image ID; mutually exclusive with first_frame"
+        },
+        "name": {
+          "type": "string",
+          "required": false,
+          "description": "display name, max 200 characters"
+        },
+        "view": {
+          "type": "string",
+          "required": false,
+          "description": "side/low top-down/high top-down"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false,
+          "description": "0 for random"
+        },
+        "image_size": {
+          "type": "string",
+          "required": false,
+          "description": "\"WxH\"; defaults to 64x64 for text creation"
+        },
+        "style_image": {
+          "type": "string",
+          "required": false,
+          "description": "style reference filespace path"
+        },
+        "style_image_size": {
+          "type": "string",
+          "required": false,
+          "description": "style_image's true size \"WxH\" - required with style_image"
+        },
+        "style_options": {
+          "type": "string",
+          "required": false,
+          "description": "JSON trait toggles: {\"color_palette\": bool, \"outline\": bool, \"detail\": bool, \"shading\": bool}"
+        },
+        "target_palette": {
+          "type": "string",
+          "required": false
+        },
+        "n_directions": {
+          "type": "integer",
+          "required": false,
+          "description": "1 or 8 (default 8)"
+        }
+      },
+      "script_file": "scripts/create_object_pro_flash.lua"
+    },
+    {
       "name": "balance get",
       "kind": "action",
       "description": "Current PixelLab account balance in USD. Cheap pre-flight before generation runs.",

@@ -203,10 +203,29 @@ shared.SIZES = {
   rotate8pro = { min = 32, max = 168 },                                              -- generate-8-rotations-v2 canvas (matches reference_to_8_rotations)
   rotate8ref = { min = 1, max = 168 },                                               -- its reference_image true size (reference max 168)
   rotate8concept = { min = 1, max = 1024 },                                          -- its concept_image true size (concept max 1024)
+  -- #7 character/object creation routes
+  char_v3 = { min = 32, max = 256 },                                                 -- create character (v3) V3OutputImageSize
+  char_pro = { min = 32, max = 168 },                                                -- create character pro ProImageSize
+  char_4dir = { min = 16, max = 128 },                                               -- 4-directions route-local ImageSize (oblique view max 128 per spec text)
+  char_state = { min = 32, max = 256 },                                              -- character state override_frame_size FrameSize
+  object1 = { min = 16, max = 256 },                                                 -- 1-direction object size (single square)
+  object8 = { min = 24, max = 168 },                                                 -- 8-direction object size (below 24 angles indistinguishable, above 168 rejected)
 }
 
 -- animate skeleton v3: body a joint's missing depth is taken from.
 shared.TEMPLATES = { "mannequin", "bear", "cat", "dog", "horse", "lion" }
+
+-- #7 character/object creation routes
+shared.TEMPLATES_EXTENDED = { "mannequin", "bear", "cat", "dog", "horse", "lion", "custom" } -- pro-flash template_id
+shared.ANIM_MODES = { "skeleton-v3", "v3", "pixminimax", "pro" }                -- character animate mode
+shared.TEMPLATE_ACTIONS = {                                                     -- website template clips
+  "walking", "running", "full sprinting", "idle breathing",
+  "punch", "high kick", "swoop kick", "two punch combo", "uppercut"
+}
+shared.ANIM_VIEWS = { "low top-down", "high top-down", "side", "oblique" }      -- 4-directions view (+oblique, max 128)
+shared.OBJECT_VIEWS_1 = { "top-down", "sidescroller" }                          -- 1-direction object view
+shared.PROPORTION_PRESETS = { "default", "chibi", "cartoon", "stylized",
+  "realistic_male", "realistic_female", "heroic" }
 
 -- ---------------------------------------------------------------------------
 -- Image IO (filespace paths in/out; binary-safe via b64)
@@ -555,6 +574,14 @@ function shared.job_ids(j)
           out.ids[#out.ids + 1] = id
         end
       end
+      -- parallel directions array (animate-character routes: one job per
+      -- direction, names ride alongside in `directions`) -> pair by position
+      if type(j.directions) == "table" and j.directions[1] ~= nil
+         and #j.directions == #out.ids then
+        for i, id in ipairs(out.ids) do
+          out.directions[tostring(j.directions[i])] = id
+        end
+      end
     else
       -- object keyed by direction ("south" = "<id>")
       local names = {}
@@ -837,6 +864,309 @@ function shared.check_palette(t)
     return nil, "target_palette needs colors (2-256 hex colours) and/or max_colors (2-64)"
   end
   return t
+end
+
+-- ---------------------------------------------------------------------------
+-- #7 character/object creation helpers
+-- ---------------------------------------------------------------------------
+
+-- Generalized direction-keyed image map (create character's
+-- direction_images, 4-directions' directions): JSON object
+-- {direction = filespace path} read into API images; already-API-shaped
+-- tables pass through. `allowed` limits the keys (4-directions may only
+-- carry east/north/west when n_directions = 4 and first_frame_direction is
+-- south... upstream's rule; callers pass the set they can accept).
+-- Returns the API-shaped table, or nil + error.
+function shared.parse_direction_map(ctx, s, field, allowed)
+  field = field or "direction_images"
+  if s == nil or s == "" then
+    return nil, field .. " required (JSON object: direction = filespace path)"
+  end
+  local ok, tbl = pcall(json.decode_safe, tostring(s))
+  if not ok or tbl == nil or type(tbl) ~= "table" then
+    return nil, field .. " is not valid JSON"
+  end
+  local out, n = {}, 0
+  for k, v in pairs(tbl) do
+    n = n + 1
+    local name = tostring(k)
+    local is_dir = false
+    for _, d in ipairs(shared.DIRECTIONS) do
+      if d == name then is_dir = true break end
+    end
+    if not is_dir then
+      return nil, field .. "." .. name ..
+             " is not a direction (the eight compass points)"
+    end
+    if allowed ~= nil and not allowed[name] then
+      return nil, field .. "." .. name .. " is not allowed here"
+    end
+    if type(v) == "string" then
+      local img, err = shared.read_image(ctx, v, field .. "." .. name)
+      if img == nil then return nil, err end
+      out[k] = img
+    elseif type(v) == "table" and v.base64 ~= nil then
+      out[k] = v
+    else
+      return nil, field .. "." .. name ..
+             " must be a filespace path or an API image object"
+    end
+  end
+  if n == 0 then
+    return nil, field .. " must carry at least one direction"
+  end
+  return out
+end
+
+-- CSV of direction names -> array (character animate's `directions`).
+-- Returns the array, or nil + error.
+function shared.parse_direction_list(s, field)
+  field = field or "directions"
+  if s == nil or s == "" then
+    return nil, field .. " required (comma-separated direction names)"
+  end
+  local out = {}
+  for p in string.gmatch(tostring(s), "[^,]+") do
+    local trimmed = p:gsub("^%s+", ""):gsub("%s+$", "")
+    if trimmed ~= "" then
+      local ok_d = false
+      for _, d in ipairs(shared.DIRECTIONS) do
+        if d == trimmed then ok_d = true break end
+      end
+      if not ok_d then
+        return nil, field .. "." .. trimmed .. " is not a direction (the eight compass points)"
+      end
+      out[#out + 1] = trimmed
+    end
+  end
+  if #out == 0 then
+    return nil, field .. " must list at least one direction"
+  end
+  return out
+end
+
+-- character animate's direction_prompts: JSON object {direction = prompt}.
+-- Values stay strings (upstream prompts, not images). Returns the table,
+-- or nil + error.
+function shared.parse_direction_prompts(s, field)
+  field = field or "direction_prompts"
+  if s == nil or s == "" then
+    return nil, field .. " required (JSON object: direction = prompt)"
+  end
+  local ok, tbl = pcall(json.decode_safe, tostring(s))
+  if not ok or tbl == nil or type(tbl) ~= "table" then
+    return nil, field .. " is not valid JSON"
+  end
+  local out, n = {}, 0
+  for k, v in pairs(tbl) do
+    n = n + 1
+    local name = tostring(k)
+    local ok_d = false
+    for _, d in ipairs(shared.DIRECTIONS) do
+      if d == name then ok_d = true break end
+    end
+    if not ok_d then
+      return nil, field .. "." .. name .. " is not a direction (the eight compass points)"
+    end
+    if type(v) ~= "string" or v == "" then
+      return nil, field .. "." .. name .. " must be a non-empty prompt string"
+    end
+    out[name] = v
+  end
+  if n == 0 then
+    return nil, field .. " must carry at least one direction"
+  end
+  return out
+end
+
+-- The one animate-character body builder: 'character animate'
+-- (/animate-character) and 'character animation create'
+-- (/characters/animations) share one upstream request schema. All params
+-- optional at the API level except character_id (checked by the caller).
+-- Returns the body table, or nil + error.
+function shared.build_animate_body(ctx, a)
+  local body = {}
+  local err
+  err = shared.check_enum(a.mode, shared.ANIM_MODES, "mode")
+  if err then return nil, err end
+  err = shared.check_enum(a.template_action, shared.TEMPLATE_ACTIONS, "template_action")
+  if err then return nil, err end
+  if a.action_description ~= nil and a.action_description ~= "" then
+    local ad = tostring(a.action_description)
+    if #ad > 2000 then return nil, "action_description must be at most 2000 characters" end
+    body.action_description = ad
+  end
+  if a.animation_name ~= nil and a.animation_name ~= "" then
+    body.animation_name = tostring(a.animation_name)
+  end
+  if a.animation_group_id ~= nil and a.animation_group_id ~= "" then
+    body.animation_group_id = tostring(a.animation_group_id)
+  end
+  if a.description ~= nil and a.description ~= "" then
+    local d = tostring(a.description)
+    if #d > 2000 then return nil, "description must be at most 2000 characters" end
+    body.description = d
+  end
+  if a.mode ~= nil and a.mode ~= "" then body.mode = a.mode end
+  if a.template_animation_id ~= nil and a.template_animation_id ~= "" then
+    body.template_animation_id = tostring(a.template_animation_id)
+  end
+  if a.template_action ~= nil and a.template_action ~= "" then
+    body.template_action = a.template_action
+  end
+  if a.motion_adjustments ~= nil and a.motion_adjustments ~= "" then
+    local ok, m = pcall(json.decode_safe, tostring(a.motion_adjustments))
+    if not ok or type(m) ~= "table" then
+      return nil, "motion_adjustments must be a JSON object (arm_swing/stride/posture/leg_extension numbers)"
+    end
+    body.motion_adjustments = {
+      arm_swing = tonumber(m.arm_swing) or 0,
+      stride = tonumber(m.stride) or 0,
+      posture = tonumber(m.posture) or 0,
+      leg_extension = tonumber(m.leg_extension) or 0
+    }
+  end
+  if a.direction_prompts ~= nil and a.direction_prompts ~= "" then
+    local dp, derr = shared.parse_direction_prompts(a.direction_prompts, "direction_prompts")
+    if dp == nil then return nil, derr end
+    body.direction_prompts = dp
+  end
+  local fc, ferr = shared.int_arg(a, "frame_count")
+  if ferr then return nil, ferr end
+  if fc ~= nil then
+    if fc < 3 or fc > 40 then return nil, "frame_count must be 3-40" end
+    body.frame_count = fc
+  end
+  if a.custom_start_frame ~= nil and a.custom_start_frame ~= "" then
+    local img, ierr = shared.read_image(ctx, a.custom_start_frame, "custom_start_frame")
+    if img == nil then return nil, ierr end
+    body.custom_start_frame = img
+  end
+  if a.end_frame ~= nil and a.end_frame ~= "" then
+    local img, ierr = shared.read_image(ctx, a.end_frame, "end_frame")
+    if img == nil then return nil, ierr end
+    body.end_frame = img
+  end
+  if shared.bool_arg(a, "keep_first_frame") then body.keep_first_frame = true end
+  if a.subject_description ~= nil and a.subject_description ~= "" then
+    local sd = tostring(a.subject_description)
+    if #sd > 1000 then return nil, "subject_description must be at most 1000 characters" end
+    body.subject_description = sd
+  end
+  if a.initial_pose ~= nil and a.initial_pose ~= "" then
+    local ip = tostring(a.initial_pose)
+    if #ip > 300 then return nil, "initial_pose must be at most 300 characters" end
+    body.initial_pose = ip
+  end
+  local tgs, terr = shared.num_arg(a, "text_guidance_scale")
+  if terr then return nil, terr end
+  if tgs ~= nil then
+    if tgs < 1 or tgs > 20 then return nil, "text_guidance_scale must be 1-20" end
+    body.text_guidance_scale = tgs
+  end
+  for _, k in ipairs({ "outline", "shading", "detail" }) do
+    if a[k] ~= nil and a[k] ~= "" then body[k] = tostring(a[k]) end
+  end
+  if a.directions ~= nil and a.directions ~= "" then
+    local dirs, derr = shared.parse_direction_list(a.directions, "directions")
+    if dirs == nil then return nil, derr end
+    body.directions = dirs
+  end
+  if shared.bool_arg(a, "isometric") then body.isometric = true end
+  if a.color_image ~= nil and a.color_image ~= "" then
+    local img, ierr = shared.read_image(ctx, a.color_image, "color_image")
+    if img == nil then return nil, ierr end
+    body.color_image = img
+    if shared.bool_arg(a, "force_colors") then body.force_colors = true end
+  end
+  if a.target_palette ~= nil and a.target_palette ~= "" then
+    local ok, pal = pcall(json.decode_safe, tostring(a.target_palette))
+    if not ok then pal = nil end
+    local p, perr = shared.check_palette(pal)
+    if p == nil then return nil, perr end
+    body.target_palette = p
+  end
+  local seed, serr = shared.int_arg(a, "seed")
+  if serr then return nil, serr end
+  if seed ~= nil then
+    if seed < 0 then return nil, "seed must be >= 0 (0 for random)" end
+    body.seed = seed
+  end
+  if shared.bool_arg(a, "enhance_prompt") then body.enhance_prompt = true end
+  return body
+end
+
+-- Pro-flash style block (shared by create character pro flash + create
+-- object pro flash; mirrors #4's create_pro_flash handling): style_image
+-- path + style_image_size ("WxH") + optional style_options booleans.
+-- Returns body.style_image/body.style_options set in place; nil + error on
+-- failure.
+function shared.apply_pro_flash_style(ctx, a, body)
+  if a.style_image ~= nil and a.style_image ~= "" then
+    local simg, simgerr = shared.read_image(ctx, a.style_image, "style_image")
+    if simg == nil then return nil, simgerr end
+    if a.style_image_size == nil or a.style_image_size == "" then
+      return nil, "style_image_size required (\"WxH\") when style_image is given"
+    end
+    local sw, sh = shared.parse_size(a, "style_image_size", shared.SIZES.pro_flash)
+    if sw == nil then
+      return nil, sh or "style_image_size required"
+    end
+    body.style_image = { image = simg, size = { width = sw, height = sh } }
+    if a.style_options ~= nil and a.style_options ~= "" then
+      local ok, sopts = pcall(json.decode_safe, tostring(a.style_options))
+      if not ok or type(sopts) ~= "table" then
+        return nil, "style_options must be a JSON object string of booleans (color_palette, outline, detail, shading)"
+      end
+      body.style_options = {
+        color_palette = sopts.color_palette == true,
+        outline = sopts.outline == true,
+        detail = sopts.detail == true,
+        shading = sopts.shading == true
+      }
+    end
+  end
+  return true
+end
+
+-- Character proportions (4-directions route): JSON preset {type: "preset",
+-- name: ...} or custom {type: "custom", head_size/arms_length/...} — the
+-- oneOf of CharacterProportionsPreset | CharacterProportions. The `type`
+-- discriminator is read tolerantly: a `name` member = preset, numeric
+-- sliders = custom. Returns the table, or nil + error.
+function shared.parse_proportions(s, field)
+  field = field or "proportions"
+  if s == nil or s == "" then
+    return nil, field .. " required (JSON object: preset {\"name\": ...} or custom {\"head_size\": 0.5, ...})"
+  end
+  local ok, p = pcall(json.decode_safe, tostring(s))
+  if not ok or p == nil or type(p) ~= "table" then
+    return nil, field .. " is not valid JSON"
+  end
+  if p.name ~= nil then
+    local ok_n = false
+    for _, n in ipairs(shared.PROPORTION_PRESETS) do
+      if n == p.name then ok_n = true break end
+    end
+    if not ok_n then
+      return nil, field .. ".name must be one of: " .. table.concat(shared.PROPORTION_PRESETS, ", ")
+    end
+    return { type = "preset", name = p.name }
+  end
+  local custom = { type = "custom" }
+  local n = 0
+  for _, k in ipairs({ "head_size", "arms_length", "legs_length", "shoulder_width", "hip_width" }) do
+    if p[k] ~= nil then
+      local v = tonumber(p[k])
+      if v == nil then return nil, field .. "." .. k .. " must be a number" end
+      custom[k] = v
+      n = n + 1
+    end
+  end
+  if n == 0 then
+    return nil, field .. " needs a preset \"name\" or at least one custom slider"
+  end
+  return custom
 end
 
 return shared
