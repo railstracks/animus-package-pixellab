@@ -3,7 +3,7 @@
   "name": "pixellab",
   "version": "0.1.4",
   "display_name": "PixelLab",
-  "description": "PixelLab pixel-art generation API \u2014 text-to-image (Pixflux), style transfer (Bitforge), animation (skeleton + text), rotation, inpainting, skeleton estimation. Images flow through the package filespace: inputs are paths to files (usually outputs of earlier calls), outputs are written as PNG files and returned as paths.",
+  "description": "PixelLab pixel-art generation API — text-to-image (Pixflux), style transfer (Bitforge), animation (skeleton + text), rotation, inpainting, skeleton estimation. Images flow through the package filespace: inputs are paths to files (usually outputs of earlier calls), outputs are written as PNG files and returned as paths.",
   "keywords": [
     "pixellab",
     "pixel art",
@@ -224,7 +224,7 @@
     {
       "name": "animate skeleton",
       "kind": "action",
-      "description": "Generate 4-frame animation windows from skeleton poses (Animate with skeleton). Width and height each from 16/32/64/128/256. skeleton_keypoints: JSON array of EXACTLY 3 frames of keypoints (as returned by 'skeleton estimate') \u2014 the model is a 3-frame window; pass consecutive pose frames. reference_image is the character on a transparent background (filespace path). Output: 4 PNG files (flat names <base>_f1..f4). Upstream note (v2): animate-with-skeleton is the older three-frame engine; the v3 engine \u2014 drawing every frame from one reference image along one skeleton per frame, 3-15 frames \u2014 is 'animate skeleton v3'.",
+      "description": "Generate 4-frame animation windows from skeleton poses (Animate with skeleton). Width and height each from 16/32/64/128/256. skeleton_keypoints: JSON array of EXACTLY 3 frames of keypoints (as returned by 'skeleton estimate') — the model is a 3-frame window; pass consecutive pose frames. reference_image is the character on a transparent background (filespace path). Output: 4 PNG files (flat names <base>_f1..f4). Upstream note (v2): animate-with-skeleton is the older three-frame engine; the v3 engine — drawing every frame from one reference image along one skeleton per frame, 3-15 frames — is 'animate skeleton v3'.",
       "parameters": {
         "width": {
           "type": "integer",
@@ -548,7 +548,7 @@
     {
       "name": "skeleton estimate",
       "kind": "action",
-      "description": "Estimate the skeleton of a character image: returns 18 labeled keypoints (with z_index for depth ordering) to edit and feed back into 'animate skeleton' or 'animate skeleton v3' (drop-in: same 0-1 x/y scale). Input image is a filespace path (character on a transparent background); size 16-256 per side. No image output \u2014 keypoints come back as data. For rigs of any shape (wings, tails, extra legs) use 'skeleton estimate custom'.",
+      "description": "Estimate the skeleton of a character image: returns 18 labeled keypoints (with z_index for depth ordering) to edit and feed back into 'animate skeleton' or 'animate skeleton v3' (drop-in: same 0-1 x/y scale). Input image is a filespace path (character on a transparent background); size 16-256 per side. No image output — keypoints come back as data. For rigs of any shape (wings, tails, extra legs) use 'skeleton estimate custom'.",
       "parameters": {
         "image": {
           "type": "string",
@@ -1531,7 +1531,7 @@
     {
       "name": "job get",
       "kind": "action",
-      "description": "Check the status and result of a background job (job_id from a submit result's data.job_id). While processing: returns data.id/status/created_at/last_response (queue position and wait estimate when upstream provides them) with meta.note 'still running \u2014 call job get again'; never loops and never sleeps. Completed: returns the job's result in data.last_response and, when the result carries images, writes them to the filespace and returns data.files. Failed: the job's error text surfaces in meta.error and meta.note.",
+      "description": "Check the status and result of a background job (job_id from a submit result's data.job_id). While processing: returns data.id/status/created_at/last_response (queue position and wait estimate when upstream provides them) with meta.note 'still running — call job get again'; never loops and never sleeps. Completed: returns the job's result in data.last_response and, when the result carries images, writes them to the filespace and returns data.files. Failed: the job's error text surfaces in meta.error and meta.note.",
       "parameters": {
         "job_id": {
           "type": "string",
@@ -1555,7 +1555,7 @@
     {
       "name": "upload",
       "kind": "action",
-      "description": "Upload an image (PNG, JPEG or any image format Pillow reads) for other tools to reference: free \u2014 no generation runs, nothing charged. Takes a filespace path; returns the ref to pass wherever a tool takes an image URL, plus upload_id, dimensions, n_frames (for animations, kept intact) and expiry (upstream deletes uploads after 3 days; hidden after expires_in_days). Optional ticket: upload via an MCP get_upload_url ticket \u2014 authorised by the ticket, 15-minute validity.",
+      "description": "Upload an image (PNG, JPEG or any image format Pillow reads) for other tools to reference: free — no generation runs, nothing charged. Takes a filespace path; returns the ref to pass wherever a tool takes an image URL, plus upload_id, dimensions, n_frames (for animations, kept intact) and expiry (upstream deletes uploads after 3 days; hidden after expires_in_days). Optional ticket: upload via an MCP get_upload_url ticket — authorised by the ticket, 15-minute validity.",
       "parameters": {
         "image": {
           "type": "string",
@@ -1631,7 +1631,7 @@
     {
       "name": "create pro flash",
       "kind": "action",
-      "description": "One native pixel-art image with the Pro Flash engine, optional left-box style image and target palette (beta). Five image generation units provisionally \u2014 run 'pro flash cost' first when the size is unusual. Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
+      "description": "One native pixel-art image with the Pro Flash engine, optional left-box style image and target palette (beta). Five image generation units provisionally — run 'pro flash cost' first when the size is unusual. Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
       "parameters": {
         "description": {
           "type": "string",
@@ -1660,12 +1660,12 @@
         "style_options": {
           "type": "string",
           "required": false,
-          "description": "JSON object string of trait toggles: {\"color_palette\": bool, \"outline\": bool, \"detail\": bool, \"shading\": bool} \u2014 which visual traits to copy from the style image"
+          "description": "JSON object string of trait toggles: {\"color_palette\": bool, \"outline\": bool, \"detail\": bool, \"shading\": bool} — which visual traits to copy from the style image"
         },
         "target_palette": {
           "type": "string",
           "required": false,
-          "description": "beta \u2014 JSON object string: {\"colors\": [2-256 hex colours like \"#1a2b3c\"], \"name\": optional (max 100 chars), \"max_colors\": optional 2-64, \"smart\": optional boolean (beta: single images only)}; validated before the call"
+          "description": "beta — JSON object string: {\"colors\": [2-256 hex colours like \"#1a2b3c\"], \"name\": optional (max 100 chars), \"max_colors\": optional 2-64, \"smart\": optional boolean (beta: single images only)}; validated before the call"
         },
         "seed": {
           "type": "integer",
@@ -1675,7 +1675,7 @@
         "project_id": {
           "type": "string",
           "required": false,
-          "description": "uuid \u2014 attach the result to a Pro Flash project"
+          "description": "uuid — attach the result to a Pro Flash project"
         }
       },
       "script_file": "scripts/create_pro_flash.lua"
@@ -1736,7 +1736,7 @@
         "target_palette": {
           "type": "string",
           "required": false,
-          "description": "beta \u2014 JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
+          "description": "beta — JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
         }
       },
       "script_file": "scripts/generate_pro.lua"
@@ -1744,7 +1744,7 @@
     {
       "name": "generate style",
       "kind": "action",
-      "description": "Generate in the style of 1-4 reference images (generate-with-style-v2). image_size is REMOVED upstream \u2014 the style images' dimensions drive the output size. Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
+      "description": "Generate in the style of 1-4 reference images (generate-with-style-v2). image_size is REMOVED upstream — the style images' dimensions drive the output size. Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
       "parameters": {
         "description": {
           "type": "string",
@@ -1777,7 +1777,7 @@
         "target_palette": {
           "type": "string",
           "required": false,
-          "description": "beta \u2014 JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
+          "description": "beta — JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
         }
       },
       "script_file": "scripts/generate_style.lua"
@@ -1950,7 +1950,7 @@
         "target_palette": {
           "type": "string",
           "required": false,
-          "description": "beta \u2014 JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
+          "description": "beta — JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
         },
         "seed": {
           "type": "integer",
@@ -1977,7 +1977,7 @@
         "target_palette": {
           "type": "string",
           "required": false,
-          "description": "beta \u2014 JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
+          "description": "beta — JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
         },
         "seed": {
           "type": "integer",
@@ -1986,7 +1986,7 @@
         "project_id": {
           "type": "string",
           "required": false,
-          "description": "uuid \u2014 attach the result to a Pro Flash project"
+          "description": "uuid — attach the result to a Pro Flash project"
         }
       },
       "script_file": "scripts/image_to_pixelart_pro_flash.lua"
@@ -2089,7 +2089,7 @@
         "target_palette": {
           "type": "string",
           "required": false,
-          "description": "beta \u2014 JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}; shared by all frames"
+          "description": "beta — JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}; shared by all frames"
         }
       },
       "script_file": "scripts/animate_text_pro.lua"
@@ -2097,7 +2097,7 @@
     {
       "name": "animate pixminimax",
       "kind": "action",
-      "description": "Long-clip text animation (animate-pixminimax): up to 40 frames (multiple of 4) at any size up to 256x256, priced by generation time \u2014 64x64 at 4/8/16/40 frames = 1/1/2/6 generations. Optional end pose (motion generated between the two frames), subject/pose caption fields the model reads, and prompt enhancement (+0.05 generations; the expanded caption comes back in the job result). Answers 200 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
+      "description": "Long-clip text animation (animate-pixminimax): up to 40 frames (multiple of 4) at any size up to 256x256, priced by generation time — 64x64 at 4/8/16/40 frames = 1/1/2/6 generations. Optional end pose (motion generated between the two frames), subject/pose caption fields the model reads, and prompt enhancement (+0.05 generations; the expanded caption comes back in the job result). Answers 200 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
       "parameters": {
         "first_frame": {
           "type": "string",
@@ -2198,7 +2198,7 @@
         "target_palette": {
           "type": "string",
           "required": false,
-          "description": "beta \u2014 JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
+          "description": "beta — JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
         }
       },
       "script_file": "scripts/animation_edit.lua"
@@ -2206,7 +2206,7 @@
     {
       "name": "animation interpolate",
       "kind": "action",
-      "description": "Keyframe-to-keyframe interpolation (interpolation-v2): first and last frame in, the frames between out (e.g. 'morphing', 'powering up'). COST QUIRK \u2014 the keyframes decide the cost, not image_size: 10 generations up to 128px, 15 for 129-170, 25 for 171+; image_size is bounded 16-128 while a keyframe's size is not, so a 256x256 pair reports image_size 128x128 and still costs 25. Charged at completion: a failed job costs nothing. Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
+      "description": "Keyframe-to-keyframe interpolation (interpolation-v2): first and last frame in, the frames between out (e.g. 'morphing', 'powering up'). COST QUIRK — the keyframes decide the cost, not image_size: 10 generations up to 128px, 15 for 129-170, 25 for 171+; image_size is bounded 16-128 while a keyframe's size is not, so a 256x256 pair reports image_size 128x128 and still costs 25. Charged at completion: a failed job costs nothing. Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed or failed.",
       "parameters": {
         "start_image": {
           "type": "string",
@@ -2221,7 +2221,7 @@
         "keyframe_size": {
           "type": "string",
           "required": true,
-          "description": "\"WxH\" of both keyframes \u2014 NOT bounded by image_size; the cost tier follows this size"
+          "description": "\"WxH\" of both keyframes — NOT bounded by image_size; the cost tier follows this size"
         },
         "action": {
           "type": "string",
@@ -2244,7 +2244,7 @@
         "target_palette": {
           "type": "string",
           "required": false,
-          "description": "beta \u2014 JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
+          "description": "beta — JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
         }
       },
       "script_file": "scripts/animation_interpolate.lua"
@@ -2295,10 +2295,460 @@
         "target_palette": {
           "type": "string",
           "required": false,
-          "description": "beta \u2014 JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
+          "description": "beta — JSON object string: {\"colors\": [2-256 hex], \"name\": optional, \"max_colors\": optional 2-64, \"smart\": optional boolean (single images only)}"
         }
       },
       "script_file": "scripts/transfer_outfit.lua"
+    },
+    {
+      "name": "unzoom",
+      "kind": "action",
+      "description": "Detect and undo an upscale on a pixel art image (sync). meta carries original_size, unzoomed_size and zoom_factor_detected.",
+      "parameters": {
+        "image": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path of the upscaled image"
+        },
+        "quantize": {
+          "type": "integer",
+          "required": false,
+          "description": "palette handling for the result (-1 to 256; 0 = off)"
+        }
+      },
+      "script_file": "scripts/unzoom.lua"
+    },
+    {
+      "name": "correct pixelart",
+      "kind": "action",
+      "description": "Clean up pixel art: stray pixels, orphan pixels, misplaced pixels (sync). strength controls how far the model may move from your art (0-1, default 0.1).",
+      "parameters": {
+        "images": {
+          "type": "string",
+          "required": true,
+          "description": "comma-separated filespace paths, all the same size"
+        },
+        "strength": {
+          "type": "string",
+          "required": false,
+          "description": "0-1, default 0.1"
+        }
+      },
+      "script_file": "scripts/correct_pixelart.lua"
+    },
+    {
+      "name": "reduce colors",
+      "kind": "action",
+      "description": "Quantize images to fewer colors or a palette (sync). data carries the extracted palette and n_colors.",
+      "parameters": {
+        "images": {
+          "type": "string",
+          "required": true,
+          "description": "comma-separated filespace paths"
+        },
+        "num_colors": {
+          "type": "integer",
+          "required": false,
+          "description": "target number of colors (2-256)"
+        },
+        "palette_image": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path: an image whose colors become the palette (max 256 colors)"
+        },
+        "dithering": {
+          "type": "string",
+          "required": false,
+          "description": "none (default), 2x2, 4x4 or 8x8 ordered dithering"
+        },
+        "dithering_strength": {
+          "type": "string",
+          "required": false,
+          "description": "0-10, default 5"
+        }
+      },
+      "script_file": "scripts/reduce_colors.lua"
+    },
+    {
+      "name": "remove background",
+      "kind": "action",
+      "description": "Cut the subject out onto a transparent background (sync).",
+      "parameters": {
+        "image": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path"
+        },
+        "image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" of the image (1-400 each)"
+        },
+        "background_removal_task": {
+          "type": "string",
+          "required": false,
+          "description": "remove_simple_background (default) or remove_complex_background"
+        },
+        "text": {
+          "type": "string",
+          "required": false,
+          "description": "optional description of the foreground object (1-500 chars)"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false
+        }
+      },
+      "script_file": "scripts/remove_background.lua"
+    },
+    {
+      "name": "resize",
+      "kind": "action",
+      "description": "AI-resize pixel art to a target canvas: the subject is redrawn at the target size, not rescaled. Costs 1 generation per call at every supported size (on credits typically about $0.0096).",
+      "parameters": {
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "1-2000 chars describing your character"
+        },
+        "reference_image": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path of the art to resize"
+        },
+        "reference_image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" of the reference image (16-200 each)"
+        },
+        "target_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" target canvas (16-200 each)"
+        },
+        "view": {
+          "type": "string",
+          "required": false,
+          "description": "side, low top-down or high top-down"
+        },
+        "direction": {
+          "type": "string",
+          "required": false,
+          "description": "one of the 8 directions"
+        },
+        "isometric": {
+          "type": "boolean",
+          "required": false
+        },
+        "oblique_projection": {
+          "type": "boolean",
+          "required": false,
+          "description": "beta"
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false
+        },
+        "color_image": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path: forced color palette"
+        },
+        "init_image": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path: initial image to start from"
+        },
+        "init_image_strength": {
+          "type": "string",
+          "required": false,
+          "description": "0-999 (upstream default 150)"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false
+        }
+      },
+      "script_file": "scripts/resize.lua"
+    },
+    {
+      "name": "normal map",
+      "kind": "action",
+      "description": "Normal maps from art (job; 15-60s). pro mode 0.5 generations / lite mode 0.1, charged only when the map is delivered. An animation strip goes in as frames and comes back as a strip (written with _f<n> suffixes by job get).",
+      "parameters": {
+        "image": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path (sprite or animation strip)"
+        },
+        "frames": {
+          "type": "integer",
+          "required": false,
+          "description": "how many frames the image's strip holds (1-32)"
+        },
+        "convention": {
+          "type": "string",
+          "required": false,
+          "description": "opengl (default: green = up; Godot, Unity, Phaser) or directx (green = down; Unreal)"
+        },
+        "mode": {
+          "type": "string",
+          "required": false,
+          "description": "lite (default, 0.1 generation, recommended) or pro (0.5)"
+        },
+        "kind": {
+          "type": "string",
+          "required": false,
+          "description": "character, object, topdown, side, iso or ui - what the picture is"
+        },
+        "strength": {
+          "type": "string",
+          "required": false,
+          "description": "0-2: how far every pixel tilts away from facing the viewer"
+        },
+        "outline_rounding": {
+          "type": "string",
+          "required": false,
+          "description": "0-3: how much the outline rounds off"
+        },
+        "part_shapes": {
+          "type": "string",
+          "required": false,
+          "description": "0-2: how much the sprite's 3D parts add"
+        },
+        "surface_detail": {
+          "type": "string",
+          "required": false,
+          "description": "0-2: the art's own light and dark as bumps"
+        },
+        "detail_softness": {
+          "type": "string",
+          "required": false,
+          "description": "0.6-3: how much that detail is blurred, in px"
+        }
+      },
+      "script_file": "scripts/normal_map.lua"
+    },
+    {
+      "name": "image to text",
+      "kind": "action",
+      "description": "Describe an image, or answer your own question about it (sync; a small fraction of a generation, ~0.09 for a sprite). data.text carries the answer.",
+      "parameters": {
+        "image": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path"
+        },
+        "prompt": {
+          "type": "string",
+          "required": false,
+          "description": "your own instruction or question about the image (1-2000 chars)"
+        }
+      },
+      "script_file": "scripts/image_to_text.lua"
+    },
+    {
+      "name": "enhance animation prompt",
+      "kind": "action",
+      "description": "Rewrite an action into an upstream-tuned animation prompt (sync, free). data.prompt carries enhanced_prompt.",
+      "parameters": {
+        "first_frame": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path of the first frame"
+        },
+        "action": {
+          "type": "string",
+          "required": true,
+          "description": "1-500 chars, e.g. 'walking', 'jumping', 'sword swing'"
+        },
+        "last_frame": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path of the optional end frame"
+        },
+        "engine": {
+          "type": "string",
+          "required": false,
+          "description": "v3 (default), pixminimax or skeleton-v3 - which animation model the prompt is written for"
+        },
+        "direction": {
+          "type": "string",
+          "required": false,
+          "description": "accepted but not used by pixminimax (its facing is its own field on animate pixminimax)"
+        },
+        "frame_count": {
+          "type": "integer",
+          "required": false,
+          "description": "frames the animation will have (1-40)"
+        }
+      },
+      "script_file": "scripts/enhance_animation_prompt.lua"
+    },
+    {
+      "name": "enhance character prompt",
+      "kind": "action",
+      "description": "Rewrite a character description into an upstream-tuned prompt (sync, free). data.prompt carries enhanced_prompt.",
+      "parameters": {
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "1-2000 chars"
+        },
+        "image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" output frame size (32-256 each)"
+        },
+        "view": {
+          "type": "string",
+          "required": false,
+          "description": "low top-down, high top-down or side"
+        },
+        "outline": {
+          "type": "string",
+          "required": false,
+          "description": "outline style hint (soft guidance, same as create character)"
+        },
+        "detail": {
+          "type": "string",
+          "required": false,
+          "description": "detail level hint (soft guidance)"
+        }
+      },
+      "script_file": "scripts/enhance_character_prompt.lua"
+    },
+    {
+      "name": "enhance pixen prompt",
+      "kind": "action",
+      "description": "Rewrite an image description into an upstream-tuned pixen prompt (sync, free). data.prompt carries enhanced_prompt.",
+      "parameters": {
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "1-2000 chars"
+        },
+        "image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" (16-768, multiples of 4)"
+        },
+        "outline": {
+          "type": "string",
+          "required": false,
+          "description": "pixen outline enum"
+        },
+        "detail": {
+          "type": "string",
+          "required": false,
+          "description": "low detail, medium detail or highly detailed"
+        },
+        "view": {
+          "type": "string",
+          "required": false,
+          "description": "side, low top-down or high top-down"
+        },
+        "direction": {
+          "type": "string",
+          "required": false,
+          "description": "one of the 8 directions"
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false,
+          "description": "describe the subject on a plain background (no scene)"
+        }
+      },
+      "script_file": "scripts/enhance_pixen_prompt.lua"
+    },
+    {
+      "name": "vfx create",
+      "kind": "action",
+      "description": "Create a visual effect from a plain-words description (job; 30-90s). Quoted at submit (data.quoted_generations), charged on delivery: the quote, or more only past a 25% overrun, never more than 2x. Pass effect_id + conversation to change a saved effect at change-pricing.",
+      "parameters": {
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "1-8000 chars: what it is, its colours, how it moves, how long"
+        },
+        "sprite": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path: your character or object, PNG or GIF, up to 512x512 per frame"
+        },
+        "sprite_frames": {
+          "type": "integer",
+          "required": false,
+          "description": "1-32: how many equal frames the sprite's PNG strip holds; only with sprite"
+        },
+        "sprite_fps": {
+          "type": "integer",
+          "required": false,
+          "description": "1-60: how fast the sprite's animation plays"
+        },
+        "artist": {
+          "type": "string",
+          "required": false,
+          "description": "lite (default, recommended, ~1 generation for most) or pro"
+        },
+        "effect_id": {
+          "type": "string",
+          "required": false,
+          "description": "change one of your saved effects (a previous result's effect_id)"
+        },
+        "conversation": {
+          "type": "string",
+          "required": false,
+          "description": "the conversation of the previous result - the change is priced as a change"
+        },
+        "name": {
+          "type": "string",
+          "required": false,
+          "description": "1-80 chars: the effect's name in My effects"
+        },
+        "game_pack": {
+          "type": "boolean",
+          "required": false,
+          "description": "also make the game pack ZIP (spritesheets + manifest)"
+        }
+      },
+      "script_file": "scripts/vfx_create.lua"
+    },
+    {
+      "name": "vfx list",
+      "kind": "action",
+      "description": "List your saved effects (sync, free). Cursor pagination: pass limit (1-100), cursor_updated_at and cursor_id from the previous page.",
+      "parameters": {
+        "limit": {
+          "type": "integer",
+          "required": false,
+          "description": "1-100 effects per page"
+        },
+        "cursor_updated_at": {
+          "type": "string",
+          "required": false,
+          "description": "the previous page's last updated_at, exactly as given"
+        },
+        "cursor_id": {
+          "type": "string",
+          "required": false,
+          "description": "the previous page's last id"
+        }
+      },
+      "script_file": "scripts/vfx_list.lua"
+    },
+    {
+      "name": "vfx delete",
+      "kind": "action",
+      "description": "Delete a saved effect (sync).",
+      "parameters": {
+        "effect_id": {
+          "type": "string",
+          "required": true,
+          "description": "the effect to delete"
+        }
+      },
+      "script_file": "scripts/vfx_delete.lua"
     }
   ]
 }

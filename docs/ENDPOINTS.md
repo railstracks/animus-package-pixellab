@@ -595,6 +595,77 @@ Run `pro flash cost` first. Same shape as `create character pro flash`:
 and `n_directions` 1 or 8 (default 8; reuse makes one-direction
 finalization free — only rotations charge).
 
+## unzoom — POST /v2/unzoom (sync)
+Detect and undo an upscale on a pixel art image. `quantize` (-1 to 256, 0
+= off) controls the result's palette handling. meta carries
+`original_size`, `unzoomed_size` and `zoom_factor_detected`.
+
+## correct pixelart — POST /v2/correct-pixelart (sync)
+Clean up pixel art (stray / orphan / misplaced pixels). `images` is a
+comma-separated path list, all the same size; `strength` 0-1 (default
+0.1) bounds how far the model may move from your art.
+
+## reduce colors — POST /v2/reduce-colors (sync)
+Quantize to fewer colors or to a palette image's colors. `dithering`
+none / 2x2 / 4x4 / 8x8 with `dithering_strength` 0-10 (default 5). data
+carries `palette` and `n_colors`.
+
+## remove background — POST /v2/remove-background (sync)
+Cut the subject onto a transparent background. `image_size` is required
+(1-400 each). Optional `background_removal_task` (simple/complex) and a
+`text` hint (1-500 chars) naming the foreground object.
+
+## resize — POST /v2/resize (sync; 1 generation flat)
+AI-resize: the subject is redrawn at `target_size` (16-200 each), never
+rescaled; `reference_image` + `reference_image_size` (16-200) required.
+Camera `view`, `direction`, `isometric`, `oblique_projection` (beta),
+`no_background`, `color_image`, `init_image` (+`init_image_strength`,
+upstream default 150) all optional.
+
+## normal map — POST /v2/normal-map (job → 202)
+Normal maps from art, 15-60s upstream. `mode` lite (0.1 generation,
+recommended) or pro (0.5); `convention` opengl/directx; `kind`
+character/object/topdown/side/iso/ui; `frames` 1-32 for strips. Sliders
+`strength` 0-2, `outline_rounding` 0-3, `part_shapes` 0-2,
+`surface_detail` 0-2, `detail_softness` 0.6-3. A strip comes back as a
+strip (written with _f<n> suffixes by job get).
+
+## image to text — POST /v2/image-to-text (sync)
+Describe an image or answer a question about it (a small fraction of a
+generation, ~0.09 for a sprite). Optional `prompt` (1-2000 chars).
+data.text carries the answer.
+
+## enhance animation prompt — POST /v2/enhance-animation-v3-prompt (sync, free)
+Rewrite an action (1-500 chars) into an upstream-tuned animation prompt.
+`engine` v3 / pixminimax / skeleton-v3; `last_frame`, `frame_count`
+1-40, `direction` optional (accepted-but-unused by pixminimax upstream).
+data.prompt carries enhanced_prompt.
+
+## enhance character prompt — POST /v2/enhance-character-v3-prompt (sync, free)
+Rewrite a character description into an upstream-tuned prompt.
+`image_size` 32-256 each; `view` low top-down / high top-down / side;
+`outline` / `detail` soft hints. data.prompt carries enhanced_prompt.
+
+## enhance pixen prompt — POST /v2/enhance-pixen-prompt (sync, free)
+Rewrite an image description into an upstream-tuned pixen prompt.
+`image_size` 16-768 %4; pixen `outline` / `detail` enums; `view`,
+`direction`, `no_background` optional. data.prompt carries enhanced_prompt.
+
+## vfx create — POST /v2/vfx (job → 202)
+Create a visual effect from a plain-words description (1-8000 chars;
+30-90s upstream). Quoted at submit (`data.quoted_generations`), charged
+on delivery: the quote, or more only past a 25% overrun, never more than
+2x. Optional `sprite` (+`sprite_frames` 1-32, `sprite_fps` 1-60),
+`artist` lite/pro, `name`, `game_pack`; `effect_id` + `conversation`
+change a saved effect at change-pricing.
+
+## vfx list — GET /v2/vfx/effects (sync, free)
+Cursor pagination: `limit` 1-100, `cursor_updated_at` + `cursor_id` from
+the previous page (sent exactly as given).
+
+## vfx delete — DELETE /v2/vfx/effects/{effect_id} (sync)
+Delete a saved effect.
+
 ## balance get — GET /v2/balance
 
 No parameters. Returns `data.balance_usd` (USD credits) plus the full v2 blocks:
