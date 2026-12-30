@@ -460,7 +460,7 @@
     {
       "name": "inpaint",
       "kind": "action",
-      "description": "Edit existing pixel art: describe the change; white regions of mask_image are regenerated on inpainting_image. Width/height 16-200 each, area at most 200x200. Both inpainting_image and mask_image required (filespace paths). Output: one PNG file (flat name: inpaint-<timestamp>_s<seed>.png, or your filename).",
+      "description": "Edit existing pixel art: describe the change; white regions of mask_image are regenerated on inpainting_image. Width/height 16-200 each, area at most 200x200. Both inpainting_image and mask_image required (filespace paths). Output: one PNG file (flat name: inpaint-<timestamp>_s<seed>.png, or your filename). Upstream advice: reach for Edit ('edit pixen', or 'edit images pro') unless you need to control the region yourself.",
       "parameters": {
         "description": {
           "type": "string",
@@ -2299,6 +2299,343 @@
         }
       },
       "script_file": "scripts/transfer_outfit.lua"
+    },
+    {
+      "name": "edit image",
+      "kind": "action",
+      "description": "Edit an existing pixel art image by text description on a chosen target canvas (upstream's per-image edit route). Free tier caps the target canvas at 200x200. Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>' until completed/failed.",
+      "parameters": {
+        "image": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path of the reference image to edit (PNG/JPEG)"
+        },
+        "image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" of the reference image (16-400 each)"
+        },
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "1-500 characters: the edit to apply"
+        },
+        "width": {
+          "type": "integer",
+          "required": true,
+          "description": "target canvas width (16-400)"
+        },
+        "height": {
+          "type": "integer",
+          "required": true,
+          "description": "target canvas height (16-400)"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false,
+          "description": "reproducible generation (0 for random)"
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false,
+          "description": "generate with transparent background (upstream default true)"
+        },
+        "text_guidance_scale": {
+          "type": "string",
+          "required": false,
+          "description": "1.0-10.0, how closely to follow the description"
+        },
+        "color_image": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path: color reference image for style guidance"
+        }
+      },
+      "script_file": "scripts/edit_image.lua"
+    },
+    {
+      "name": "edit pixen",
+      "kind": "action",
+      "description": "Edit an image with a text instruction on the Pixen model: pose, composition and pixel style are preserved, only what you asked for changes. Costs 1 generation - the faster option. Target canvas optional (defaults to the source size); sides must be multiples of 4, at most 512 per side, area 16x16 to 256x256; source must be at most 256 per side and multiples of 4 (pad, never rescale). Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>'.",
+      "parameters": {
+        "image": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path of the image to edit (PNG)"
+        },
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "1-2000 characters: what to change, e.g. 'give him a red cape'"
+        },
+        "width": {
+          "type": "integer",
+          "required": false,
+          "description": "target canvas width (multiple of 4, max 512)"
+        },
+        "height": {
+          "type": "integer",
+          "required": false,
+          "description": "target canvas height (multiple of 4, max 512)"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false,
+          "description": "reproducible generation"
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false,
+          "description": "return the result on a transparent background"
+        }
+      },
+      "script_file": "scripts/edit_pixen.lua"
+    },
+    {
+      "name": "edit pro flash",
+      "kind": "action",
+      "description": "Edit one image at a supported native size using text or a reference (query 'pro flash capabilities' for exact native shapes; the source canvas never grows or resizes). Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>'.",
+      "parameters": {
+        "image": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path at a supported native size"
+        },
+        "method": {
+          "type": "string",
+          "required": false,
+          "description": "text (default) or reference"
+        },
+        "description": {
+          "type": "string",
+          "required": false,
+          "description": "1-2000 chars; required with method text"
+        },
+        "reference_image": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path; required with method reference, must fit the source canvas"
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false
+        },
+        "use_color_palette_correction": {
+          "type": "boolean",
+          "required": false
+        },
+        "seed": {
+          "type": "integer",
+          "required": false
+        },
+        "project_id": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "script_file": "scripts/edit_pro_flash.lua"
+    },
+    {
+      "name": "edit images pro",
+      "kind": "action",
+      "description": "Upstream's recommended default for edits: edit 1-16 images consistently in one call with text or a reference image. Output canvas 32-512 per side; the frame grid bounds the batch (32-64px: up to 16, 65-80px: up to 9, 81-128px: up to 4, 129-512px: 1; one less with a reference). Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>'.",
+      "parameters": {
+        "edit_images": {
+          "type": "string",
+          "required": true,
+          "description": "JSON array of {\"path\",\"width\",\"height\"} - the images to edit (1-16 by tier)"
+        },
+        "image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" output canvas (32-512 each)"
+        },
+        "method": {
+          "type": "string",
+          "required": false,
+          "description": "edit_with_text (default) or edit_with_reference"
+        },
+        "description": {
+          "type": "string",
+          "required": false,
+          "description": "1-2000 chars; required for edit_with_text"
+        },
+        "reference_image": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path; required for edit_with_reference"
+        },
+        "reference_image_size": {
+          "type": "string",
+          "required": false,
+          "description": "\"WxH\" of the reference image (1-512 each); required with reference_image"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false,
+          "description": "remove background from the edited images"
+        }
+      },
+      "script_file": "scripts/edit_images_pro.lua"
+    },
+    {
+      "name": "asset save",
+      "kind": "action",
+      "description": "Write an edited image back into your library - a character rotation, an object, an animation direction, a gallery image, a tileset sheet or an equipment layer - or add it to the gallery as new. Free: nothing is generated. The image must match what it replaces (same canvas size, same frame count; pad or crop with transparent pixels, never rescale).",
+      "parameters": {
+        "target": {
+          "type": "string",
+          "required": true,
+          "description": "character:<id>:<direction> | object:<id>[:<direction>][:<group>] | gallery:<id> | gallery:new | tileset:<id> | equipment:<char>:<item>:<direction>[:<group>]"
+        },
+        "image": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path: one PNG (frame/sheet) or an animated GIF (an animation); give image or frames, not both"
+        },
+        "frames": {
+          "type": "string",
+          "required": false,
+          "description": "JSON array of PNG filespace paths (an animation, in order, all same size); give image or frames, not both"
+        },
+        "description": {
+          "type": "string",
+          "required": false,
+          "description": "only with target \"gallery:new\": what the image shows (1-500 chars)"
+        },
+        "name": {
+          "type": "string",
+          "required": false,
+          "description": "only with target \"gallery:new\": the image name (1-120 chars)"
+        }
+      },
+      "script_file": "scripts/asset_save.lua"
+    },
+    {
+      "name": "inpaint pro",
+      "kind": "action",
+      "description": "Mask-guided inpainting on v3: white mask pixels are regenerated from the description, black pixels preserved. Mask must match the inpainting image's dimensions (32-512 per side). Reach for Edit ('edit pixen', or 'edit images pro') unless you need to control the region yourself. Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>'.",
+      "parameters": {
+        "inpainting_image": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path (32-512 per side)"
+        },
+        "inpainting_image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" of the inpainting image (32-512 each)"
+        },
+        "mask_image": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path; white = generate, black = preserve; same dimensions as the inpainting image"
+        },
+        "mask_image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" of the mask"
+        },
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "1-2000 chars: what to generate in the masked area"
+        },
+        "context_image": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path (deprecated upstream) + context_image_size"
+        },
+        "context_image_size": {
+          "type": "string",
+          "required": false,
+          "description": "\"WxH\" of the context image; required with context_image"
+        },
+        "bounding_box": {
+          "type": "string",
+          "required": false,
+          "description": "deprecated upstream - JSON object string {\"x\": int, \"y\": int, \"width\": int, \"height\": int}"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false,
+          "description": "remove background from generated content"
+        },
+        "crop_to_mask": {
+          "type": "boolean",
+          "required": false,
+          "description": "crop generated content to the mask boundary (upstream default true)"
+        }
+      },
+      "script_file": "scripts/inpaint_pro.lua"
+    },
+    {
+      "name": "inpaint pro flash",
+      "kind": "action",
+      "description": "Replace only pure-white mask pixels, preserving unmasked pixels exactly, at supported native dimensions (query 'pro flash capabilities'). Empty masks are rejected; changes-only outputs are transparent outside the mask. Answers 202 with a job receipt: take data.job_id, then call 'job get <job id>'.",
+      "parameters": {
+        "image": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path at a supported native size"
+        },
+        "mask_image": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path: pure black/white, same native dimensions as image"
+        },
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "1-2000 chars"
+        },
+        "context_image": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path; requires bounding_box"
+        },
+        "bounding_box": {
+          "type": "string",
+          "required": false,
+          "description": "JSON object string {\"x\": int, \"y\": int, \"width\": int, \"height\": int} (context source rectangle)"
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false
+        },
+        "background_removal_task": {
+          "type": "string",
+          "required": false,
+          "description": "remove_simple_background (default) or remove_complex_background"
+        },
+        "output_method": {
+          "type": "string",
+          "required": false,
+          "description": "'New layer with changes', 'Modify current layer, only changes', or 'Modify current layer' (default)"
+        },
+        "crop_to_mask": {
+          "type": "boolean",
+          "required": false,
+          "description": "const true upstream (only-crop mode)"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false
+        },
+        "project_id": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "script_file": "scripts/inpaint_pro_flash.lua"
     },
     {
       "name": "unzoom",

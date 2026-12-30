@@ -1574,6 +1574,210 @@ check("vd ok", r.success == true and r.data.success == true, r.error)
 check("vd url", captured.url == "https://api.pixellab.ai/v2/vfx/effects/e1", captured.url)
 r = run(mkctx({}))
 check("vd effect_id required", r.success == false, r.error)
+-- ==== #8: editing + inpainting ==============================================
+-- seeded filespace: the mkctx fs.read reads from TMP; seed_file writes there
+seed_file("ei.png", PNG)
+seed_file("ei2.png", PNG)
+seed_file("ce.png", PNG)
+seed_file("mask.png", PNG)
+
+run = load_cmd("edit_image")
+fixture = { status = 202, json = { background_job_id = "EI1", status = "processing" } }
+r = run(mkctx({ image = "ei.png", image_size = "64x64", description = "give him a red cape", width = 64, height = 64 }))
+check("ei receipt", r.success == true and r.data.status == "submitted", r.error)
+check("ei url", captured.url == "https://api.pixellab.ai/v2/edit-image", captured.url)
+check("ei body required five", captured.body:find('"description":"give him a red cape"', 1, true) ~= nil
+  and captured.body:find('"width":64', 1, true) ~= nil
+  and captured.body:find('"image_size":{"height":64,"width":64}', 1, true) ~= nil, captured.body)
+r = run(mkctx({ image = "ei.png", image_size = "64x64", description = "cape", width = 64, height = 64, no_background = "false" }))
+check("ei no_background explicit false", captured.body:find('"no_background":false', 1, true) ~= nil, captured.body)
+r = run(mkctx({ image = "ei.png", image_size = "64x64", description = "cape", width = 64, height = 64, text_guidance_scale = "3.5" }))
+check("ei tgs", captured.body:find('"text_guidance_scale":3.5', 1, true) ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({ image = "ei.png", image_size = "64x64", description = "cape", width = 64, height = 500 }))
+check("ei canvas max 400", r.success == false and http_calls == 0, r.error)
+r = run(mkctx({ image = "ei.png", image_size = "64x64", description = "cape" }))
+check("ei canvas required", r.success == false, r.error)
+r = run(mkctx({ image = "ei.png", image_size = "64x64", description = "cape", width = 64, height = 64, text_guidance_scale = "12" }))
+check("ei tgs 1-10", r.success == false, r.error)
+r = run(mkctx({ image = "ei.png", image_size = "64x64", description = "cape", width = 64, height = 64, color_image = "ce.png" }))
+check("ei color_image", captured.body:find('"color_image":{"base64"', 1, true) ~= nil, captured.body)
+fixture = { status = 402, json = { detail = "no funds" } }
+r = run(mkctx({ image = "ei.png", image_size = "64x64", description = "cape", width = 64, height = 64 }))
+check("ei 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
+-- ---- edit pixen --------------------------------------------------------------
+run = load_cmd("edit_pixen")
+fixture = { status = 202, json = { background_job_id = "EP1", status = "processing" } }
+r = run(mkctx({ image = "ei.png", description = "make the armor gold" }))
+check("ep receipt", r.success == true and r.data.status == "submitted", r.error)
+check("ep url", captured.url == "https://api.pixellab.ai/v2/edit-image-pixen", captured.url)
+check("ep minimal body", captured.body:find('"description":"make the armor gold"', 1, true) ~= nil
+  and captured.body:find('"width"', 1, true) == nil, captured.body)
+r = run(mkctx({ image = "ei.png", description = "cape", width = 128, height = 512 }))
+check("ep target canvas", captured.body:find('"width":128', 1, true) ~= nil
+  and captured.body:find('"height":512', 1, true) ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({ image = "ei.png", description = "cape", width = 63 }))
+check("ep %4", r.success == false and http_calls == 0, r.error)
+r = run(mkctx({ image = "ei.png", description = "cape", width = 128, height = 513 }))
+check("ep side max 512", r.success == false, r.error)
+r = run(mkctx({ image = "ei.png", description = "cape", width = 12, height = 12 }))
+check("ep area min 16x16", r.success == false, r.error)
+r = run(mkctx({ image = "ei.png", description = "cape", width = 512, height = 256 }))
+check("ep area max 256x256", r.success == false, r.error)
+r = run(mkctx({ image = "ei.png" }))
+check("ep description required", r.success == false, r.error)
+fixture = { status = 402, json = { detail = "no funds" } }
+r = run(mkctx({ image = "ei.png", description = "cape" }))
+check("ep 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
+-- ---- edit pro flash ------------------------------------------------------------
+run = load_cmd("edit_pro_flash")
+fixture = { status = 202, json = { background_job_id = "EPF", status = "processing" } }
+r = run(mkctx({ image = "ei.png", description = "add a hat" }))
+check("epf receipt", r.success == true and r.data.status == "submitted", r.error)
+check("epf url", captured.url == "https://api.pixellab.ai/v2/edit-image-pro-flash", captured.url)
+check("epf method default text", captured.body:find('"method":"text"', 1, true) ~= nil, captured.body)
+r = run(mkctx({ image = "ei.png", method = "reference", reference_image = "ce.png" }))
+check("epf reference body", captured.body:find('"method":"reference"', 1, true) ~= nil
+  and captured.body:find('"reference_image":{"base64"', 1, true) ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({ image = "ei.png", method = "text" }))
+check("epf text needs description", r.success == false and http_calls == 0, r.error)
+r = run(mkctx({ image = "ei.png", method = "reference" }))
+check("epf reference needs image", r.success == false, r.error)
+r = run(mkctx({ image = "ei.png", method = "brush" }))
+check("epf method enum", r.success == false and r.error:find("must be one of", 1, true) ~= nil, r.error)
+fixture = { status = 402, json = { detail = "no funds" } }
+r = run(mkctx({ image = "ei.png", description = "hat" }))
+check("epf 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
+-- ---- edit images pro -----------------------------------------------------------
+run = load_cmd("edit_images_pro")
+fixture = { status = 202, json = { background_job_id = "EIP", status = "processing" } }
+r = run(mkctx({ edit_images = '[{"path":"ei.png","width":64,"height":64},{"path":"ei2.png","width":32,"height":32}]',
+  image_size = "64x64", description = "gold trim" }))
+check("eip receipt", r.success == true and r.data.status == "submitted", r.error)
+check("eip url", captured.url == "https://api.pixellab.ai/v2/edit-images-v2", captured.url)
+check("eip members", captured.body:find('"edit_images":[{"height":64,"image":{"base64"', 1, true) ~= nil
+  and captured.body:find('"width":64},{"height":32,"image":{"base64"', 1, true) ~= nil, captured.body)
+check("eip output size", captured.body:find('"image_size":{"height":64,"width":64}', 1, true) ~= nil, captured.body)
+r = run(mkctx({ edit_images = '[{"path":"ei.png","width":64,"height":64}]', image_size = "128x128",
+  method = "edit_with_reference", reference_image = "ce.png", reference_image_size = "64x64" }))
+check("eip reference shape", captured.body:find('"reference_image":{"height":64,"image":{"base64"', 1, true) ~= nil
+  and captured.body:find('"width":64}', 1, true) ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({ edit_images = '[{"path":"ei.png","width":64,"height":64}]', image_size = "256x256", description = "x" }))
+check("eip tier 256 = 1 image", r.success == true and captured.body:find('"edit_images":[{', 1, true) ~= nil, r.error)
+http_calls = 0
+r = run(mkctx({ edit_images = '[{"path":"ei.png","width":64,"height":64},{"path":"ei2.png","width":32,"height":32}]', image_size = "256x256", description = "x" }))
+check("eip tier 256 rejects 2", r.success == false and http_calls == 0, r.error)
+r = run(mkctx({ edit_images = '[{"path":"ei.png","width":64,"height":64}]', image_size = "100x100", description = "x",
+  method = "edit_with_reference", reference_image = "ce.png", reference_image_size = "64x64" }))
+check("eip tier 100 allows 3", r.success == true, r.error)
+r = run(mkctx({ edit_images = '[{"path":"ei.png","width":64,"height":64},{"path":"ei2.png","width":32,"height":32},{"path":"ei.png","width":64,"height":64},{"path":"ei2.png","width":32,"height":32},{"path":"ei.png","width":64,"height":64}]',
+  image_size = "100x100", method = "edit_with_reference", reference_image = "ce.png", reference_image_size = "64x64" }))
+check("eip tier 100 rejects 5", r.success == false, r.error)
+r = run(mkctx({ edit_images = '[{"path":"ei.png","width":64}]', image_size = "64x64", description = "x" }))
+check("eip member w+h", r.success == false, r.error)
+r = run(mkctx({ edit_images = '[{"path":"missing.png","width":64,"height":64}]', image_size = "64x64", description = "x" }))
+check("eip member path read", r.success == false and r.error:find("could not be read", 1, true) ~= nil, r.error)
+r = run(mkctx({ edit_images = '[{"path":"ei.png","width":64,"height":64}]', image_size = "64x64" }))
+check("eip text needs description", r.success == false, r.error)
+r = run(mkctx({ edit_images = '[{"path":"ei.png","width":64,"height":64}]', image_size = "64x64",
+  method = "edit_with_reference", reference_image = "ce.png" }))
+check("eip reference needs size", r.success == false and r.error:find("reference_image_size", 1, true) ~= nil, r.error)
+fixture = { status = 402, json = { detail = "no funds" } }
+r = run(mkctx({ edit_images = '[{"path":"ei.png","width":64,"height":64}]', image_size = "64x64", description = "x" }))
+check("eip 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
+-- ---- asset save -----------------------------------------------------------------
+run = load_cmd("asset_save")
+fixture = { status = 200, json = { usage = { cost_if_paid = 0.0 }, action = "replaced", target = "character:7:south",
+  kind = "rotation", width = 64, height = 64, frame_count = 1, changed_pixels = 42 } }
+r = run(mkctx({ target = "character:7:south", image = "ei.png" }))
+check("as sync success", r.success == true and r.data.action == "replaced", r.error)
+check("as url", captured.url == "https://api.pixellab.ai/v2/save-to-asset", captured.url)
+check("as data passthrough", r.data.changed_pixels == 42 and r.data.frame_count == 1, r.error)
+r = run(mkctx({ target = "character:7:south", frames = '["ei.png","ei2.png"]' }))
+check("as frames array", captured.body:find('"frames":[{"base64"', 1, true) ~= nil, captured.body)
+r = run(mkctx({ target = "gallery:new", image = "ei.png", name = "Hero", description = "the hero" }))
+check("as gallery:new", captured.body:find('"name":"Hero"', 1, true) ~= nil
+  and captured.body:find('"description":"the hero"', 1, true) ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({ target = "character:7:south" }))
+check("as image xor frames", r.success == false and http_calls == 0, r.error)
+r = run(mkctx({ target = "character:7:south", image = "ei.png", frames = '["ei.png"]' }))
+check("as xor guard", r.success == false, r.error)
+r = run(mkctx({ target = "character:7:south", image = "ei.png", name = "X" }))
+check("as name gallery-only", r.success == false and r.error:find("gallery:new", 1, true) ~= nil, r.error)
+r = run(mkctx({ target = "gallery:new", image = "ei.png", frames = nil, description = "" , name = "" }))
+check("as empty strings ok", r.success == true, r.error)
+fixture = { status = 400, json = { detail = "bad target" } }
+r = run(mkctx({ target = "nope", image = "ei.png" }))
+check("as 400 mapped", r.success == false, r.error)
+
+-- ---- inpaint pro ------------------------------------------------------------------
+run = load_cmd("inpaint_pro")
+fixture = { status = 202, json = { background_job_id = "IP1", status = "processing" } }
+r = run(mkctx({ inpainting_image = "ei.png", inpainting_image_size = "64x64",
+  mask_image = "mask.png", mask_image_size = "64x64", description = "a glowing sword" }))
+check("ip receipt", r.success == true and r.data.status == "submitted", r.error)
+check("ip url", captured.url == "https://api.pixellab.ai/v2/inpaint-v3", captured.url)
+check("ip InpaintImage shape", captured.body:find('"inpainting_image":{"image":{"base64"', 1, true) ~= nil
+  and captured.body:find('"size":{"height":64,"width":64}', 1, true) ~= nil, captured.body)
+r = run(mkctx({ inpainting_image = "ei.png", inpainting_image_size = "64x64",
+  mask_image = "mask.png", mask_image_size = "64x64", description = "sword", crop_to_mask = "false" }))
+check("ip crop false sendable", captured.body:find('"crop_to_mask":false', 1, true) ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({ inpainting_image = "ei.png", inpainting_image_size = "64x64",
+  mask_image = "mask.png", mask_image_size = "96x96", description = "sword" }))
+check("ip mask dims mismatch", r.success == false and http_calls == 0, r.error)
+r = run(mkctx({ inpainting_image = "ei.png", inpainting_image_size = "64x64",
+  mask_image = "mask.png", mask_image_size = "64x64" }))
+check("ip description required", r.success == false, r.error)
+r = run(mkctx({ inpainting_image = "ei.png", inpainting_image_size = "20x20",
+  mask_image = "mask.png", mask_image_size = "20x20", description = "sword" }))
+check("ip 32 min", r.success == false, r.error)
+r = run(mkctx({ inpainting_image = "ei.png", inpainting_image_size = "64x64",
+  mask_image = "mask.png", mask_image_size = "64x64", description = "sword", bounding_box = '{"x":-1,"y":0,"width":10,"height":10}' }))
+check("ip bbox x >= 0", r.success == false, r.error)
+r = run(mkctx({ inpainting_image = "ei.png", inpainting_image_size = "64x64",
+  mask_image = "mask.png", mask_image_size = "64x64", description = "sword", bounding_box = '{"x":1,"y":2,"width":10,"height":10}' }))
+check("ip bbox ok", r.success == true and captured.body:find('"bounding_box":{"height":10,"width":10,"x":1,"y":2}', 1, true) ~= nil, r.error)
+fixture = { status = 402, json = { detail = "no funds" } }
+r = run(mkctx({ inpainting_image = "ei.png", inpainting_image_size = "64x64",
+  mask_image = "mask.png", mask_image_size = "64x64", description = "sword" }))
+check("ip 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
+-- ---- inpaint pro flash ------------------------------------------------------------
+run = load_cmd("inpaint_pro_flash")
+fixture = { status = 202, json = { background_job_id = "IPF", status = "processing" } }
+r = run(mkctx({ image = "ei.png", mask_image = "mask.png", description = "a glowing sword" }))
+check("ipf receipt", r.success == true and r.data.status == "submitted", r.error)
+check("ipf url", captured.url == "https://api.pixellab.ai/v2/inpaint-image-pro-flash", captured.url)
+check("ipf crop true always", captured.body:find('"crop_to_mask":true', 1, true) ~= nil, captured.body)
+r = run(mkctx({ image = "ei.png", mask_image = "mask.png", description = "sword",
+  output_method = "New layer with changes", background_removal_task = "remove_complex_background" }))
+check("ipf enums body", captured.body:find('"output_method":"New layer with changes"', 1, true) ~= nil
+  and captured.body:find('"background_removal_task":"remove_complex_background"', 1, true) ~= nil, captured.body)
+r = run(mkctx({ image = "ei.png", mask_image = "mask.png", description = "sword",
+  context_image = "ce.png", bounding_box = '{"x":0,"y":0,"width":16,"height":16}' }))
+check("ipf context needs bbox", r.success == true
+  and captured.body:find('"context_image":{"base64"', 1, true) ~= nil, r.error)
+http_calls = 0
+r = run(mkctx({ image = "ei.png", mask_image = "mask.png", description = "sword", context_image = "ce.png" }))
+check("ipf context without bbox", r.success == false and http_calls == 0, r.error)
+r = run(mkctx({ image = "ei.png", mask_image = "mask.png", description = "sword", crop_to_mask = "false" }))
+check("ipf crop const true", r.success == false, r.error)
+r = run(mkctx({ image = "ei.png", mask_image = "mask.png" }))
+check("ipf description required", r.success == false, r.error)
+r = run(mkctx({ image = "ei.png", mask_image = "mask.png", description = "sword", output_method = "scrap it" }))
+check("ipf output_method enum", r.success == false and r.error:find("must be one of", 1, true) ~= nil, r.error)
+fixture = { status = 402, json = { detail = "no funds" } }
+r = run(mkctx({ image = "ei.png", mask_image = "mask.png", description = "sword" }))
+check("ipf 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
 
 if failures == 0 then
   print("test_commands: ALL OK")

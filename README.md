@@ -63,6 +63,13 @@ Source of truth: the PixelLab v2 OpenAPI spec at
 | `vfx create` | POST `/v2/vfx` | Effects from plain words, quoted at submit (job) |
 | `vfx list` | GET `/v2/vfx/effects` | Saved effects, cursor-paginated (free) |
 | `vfx delete` | DELETE `/v2/vfx/effects/{effect_id}` | Delete a saved effect |
+| `edit image` | POST `/v2/edit-image` | Text-guided edit on an explicit target canvas (job) |
+| `edit pixen` | POST `/v2/edit-image-pixen` | Fast pose-preserving edit, 1 generation (job) |
+| `edit pro flash` | POST `/v2/edit-image-pro-flash` | One-image edit at a native size, text or reference (job) |
+| `edit images pro` | POST `/v2/edit-images-v2` | Batch edit 1–16 images, upstream’s recommended default (job) |
+| `asset save` | POST `/v2/save-to-asset` | Write an image back into the library (free, sync) |
+| `inpaint pro` | POST `/v2/inpaint-v3` | Mask-area inpainting, white = generate (job) |
+| `inpaint pro flash` | POST `/v2/inpaint-image-pro-flash` | Mask-pixel replacement at native size (job) |
 | `job get` | GET `/v2/background-jobs/{job_id}` | Poll a background job; write result images when completed |
 | `job cancel` | DELETE `/v2/background-jobs/{job_id}` | Cancel a still-processing job (queue position, freeing slot) |
 | `upload` | POST `/v2/uploads` (or `/{ticket}`) | Store an image 3 days; returns the ref tools accept — free |

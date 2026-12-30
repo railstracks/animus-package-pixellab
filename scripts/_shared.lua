@@ -112,6 +112,10 @@ shared.NORMAL_KINDS = { "character", "object", "topdown", "side", "iso", "ui" }
 shared.ENHANCE_ENGINES = { "v3", "pixminimax", "skeleton-v3" }
 shared.VIEWS_CHAR = { "low top-down", "high top-down", "side" }  -- enhance character prompt view (no none)
 shared.VFX_ARTISTS = { "lite", "pro" }
+-- #8 editing routes
+shared.EDIT_METHODS = { "text", "reference" }
+shared.EDIT_METHODS_V2 = { "edit_with_text", "edit_with_reference" }
+shared.OUTPUT_METHODS = { "New layer with changes", "Modify current layer, only changes", "Modify current layer" }
 
 -- Read a comma-separated list of frame-image paths into the upstream
 -- FrameImage shape (2-16 frames): { image = Base64Image, size = {w, h} }.
@@ -222,6 +226,13 @@ shared.SIZES = {
   -- #9 image utilities
   removebg = { min = 1, max = 400 },                                                 -- remove-background image canvas
   resize = { min = 16, max = 200 },                                                  -- resize reference + target canvas
+  -- #8 editing + inpainting routes
+  edit_ref = { min = 16, max = 400 },                                                -- edit image reference canvas
+  edit_canvas = { min = 16, max = 400 },                                             -- edit image target canvas (width/height)
+  edit_pixen_tgt = { min = 16, max = 512, step = 4, min_area = 256, max_area = 65536 }, -- edit pixen target canvas (area 16x16..256x256, sides %4)
+  edit_images_out = { min = 32, max = 512 },                                         -- edit images pro output canvas
+  edit_ref_member = { min = 1, max = 512 },                                          -- edit images pro ReferenceImage member size
+  inpaint_v3_img = { min = 32, max = 512 },                                          -- inpaint v3 images (schema min 1, description 32-512: stricter intersection)
 }
 
 -- animate skeleton v3: body a joint's missing depth is taken from.
@@ -1181,4 +1192,79 @@ function shared.parse_proportions(s, field)
   return custom
 end
 
+
+-- ---------------------------------------------------------------------------
+-- #8 editing helpers
+-- ---------------------------------------------------------------------------
+
+-- edit images pro: decode a JSON array of edit-image members
+-- [{path, width, height}, ...]; each path is read into a Base64Image,
+-- width/height must be integers 1-512 (EditImage). max_n comes from the
+-- output-size tier so an oversized batch fails before any HTTP call.
+function shared.parse_edit_images(ctx, s, field, max_n)
+  if s == nil or s == "" then
+    return nil, field .. " required (JSON array of {path, width, height})"
+  end
+  local ok, tbl = pcall(json.decode_safe, tostring(s))
+  if not ok or type(tbl) ~= "table" or tbl[1] == nil then
+    return nil, field .. " must be a JSON array of {path, width, height}, at least one entry"
+  end
+  if max_n ~= nil and #tbl > max_n then
+    return nil, field .. " allows at most " .. max_n ..
+           " image(s) at this output size (upstream frame grid)"
+  end
+  local out = {}
+  for i, m in ipairs(tbl) do
+    if type(m) ~= "table" then
+      return nil, field .. "[" .. i .. "] must be an object {path, width, height}"
+    end
+    if m.path == nil or m.path == "" then
+      return nil, field .. "[" .. i .. "].path required (filespace path)"
+    end
+    local w = tonumber(m.width)
+    local h = tonumber(m.height)
+    if w == nil or h == nil then
+      return nil, field .. "[" .. i .. "] needs numeric width and height (1-512)"
+    end
+    if math.floor(w) ~= w or math.floor(h) ~= h then
+      return nil, field .. "[" .. i .. "] width/height must be integers"
+    end
+    if w < 1 or h < 1 or w > 512 or h > 512 then
+      return nil, field .. "[" .. i .. "] width/height must be 1-512"
+    end
+    local img, err = shared.read_image(ctx, m.path, field .. "[" .. i .. "].path")
+    if img == nil then return nil, err end
+    out[#out + 1] = { image = img, width = math.floor(w), height = math.floor(h) }
+  end
+  return out
+end
+
+-- inpaint bounding boxes: {"x": int, "y": int, "width": int, "height": int}
+-- JSON object string. x/y >= 0, width/height >= 1 (BoundingBox and
+-- ProFlashBoundingBox share the client rule; ProFlash uses exclusiveMinimum
+-- which is the same > 0). Returns nil (absent) or the table, or nil + error.
+function shared.parse_bounding_box(s, field)
+  if s == nil or s == "" then return nil end
+  local ok, b = pcall(json.decode_safe, tostring(s))
+  if not ok or type(b) ~= "table" then
+    return nil, field .. ' must be a JSON object {"x": int, "y": int, "width": int, "height": int}'
+  end
+  for _, k in ipairs({ "x", "y", "width", "height" }) do
+    if b[k] == nil then
+      return nil, field .. "." .. k .. " required"
+    end
+    local n = tonumber(b[k])
+    if n == nil or math.floor(n) ~= n then
+      return nil, field .. "." .. k .. " must be an integer"
+    end
+    b[k] = math.floor(n)
+  end
+  if b.x < 0 or b.y < 0 then
+    return nil, field .. ".x/.y must be >= 0"
+  end
+  if b.width < 1 or b.height < 1 then
+    return nil, field .. ".width/.height must be >= 1"
+  end
+  return b
+end
 return shared
