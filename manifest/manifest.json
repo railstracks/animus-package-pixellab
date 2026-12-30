@@ -2636,6 +2636,456 @@
         }
       },
       "script_file": "scripts/inpaint_pro_flash.lua"
+    },
+    {
+      "name": "unzoom",
+      "kind": "action",
+      "description": "Detect and undo an upscale on a pixel art image (sync). meta carries original_size, unzoomed_size and zoom_factor_detected.",
+      "parameters": {
+        "image": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path of the upscaled image"
+        },
+        "quantize": {
+          "type": "integer",
+          "required": false,
+          "description": "palette handling for the result (-1 to 256; 0 = off)"
+        }
+      },
+      "script_file": "scripts/unzoom.lua"
+    },
+    {
+      "name": "correct pixelart",
+      "kind": "action",
+      "description": "Clean up pixel art: stray pixels, orphan pixels, misplaced pixels (sync). strength controls how far the model may move from your art (0-1, default 0.1).",
+      "parameters": {
+        "images": {
+          "type": "string",
+          "required": true,
+          "description": "comma-separated filespace paths, all the same size"
+        },
+        "strength": {
+          "type": "string",
+          "required": false,
+          "description": "0-1, default 0.1"
+        }
+      },
+      "script_file": "scripts/correct_pixelart.lua"
+    },
+    {
+      "name": "reduce colors",
+      "kind": "action",
+      "description": "Quantize images to fewer colors or a palette (sync). data carries the extracted palette and n_colors.",
+      "parameters": {
+        "images": {
+          "type": "string",
+          "required": true,
+          "description": "comma-separated filespace paths"
+        },
+        "num_colors": {
+          "type": "integer",
+          "required": false,
+          "description": "target number of colors (2-256)"
+        },
+        "palette_image": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path: an image whose colors become the palette (max 256 colors)"
+        },
+        "dithering": {
+          "type": "string",
+          "required": false,
+          "description": "none (default), 2x2, 4x4 or 8x8 ordered dithering"
+        },
+        "dithering_strength": {
+          "type": "string",
+          "required": false,
+          "description": "0-10, default 5"
+        }
+      },
+      "script_file": "scripts/reduce_colors.lua"
+    },
+    {
+      "name": "remove background",
+      "kind": "action",
+      "description": "Cut the subject out onto a transparent background (sync).",
+      "parameters": {
+        "image": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path"
+        },
+        "image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" of the image (1-400 each)"
+        },
+        "background_removal_task": {
+          "type": "string",
+          "required": false,
+          "description": "remove_simple_background (default) or remove_complex_background"
+        },
+        "text": {
+          "type": "string",
+          "required": false,
+          "description": "optional description of the foreground object (1-500 chars)"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false
+        }
+      },
+      "script_file": "scripts/remove_background.lua"
+    },
+    {
+      "name": "resize",
+      "kind": "action",
+      "description": "AI-resize pixel art to a target canvas: the subject is redrawn at the target size, not rescaled. Costs 1 generation per call at every supported size (on credits typically about $0.0096).",
+      "parameters": {
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "1-2000 chars describing your character"
+        },
+        "reference_image": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path of the art to resize"
+        },
+        "reference_image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" of the reference image (16-200 each)"
+        },
+        "target_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" target canvas (16-200 each)"
+        },
+        "view": {
+          "type": "string",
+          "required": false,
+          "description": "side, low top-down or high top-down"
+        },
+        "direction": {
+          "type": "string",
+          "required": false,
+          "description": "one of the 8 directions"
+        },
+        "isometric": {
+          "type": "boolean",
+          "required": false
+        },
+        "oblique_projection": {
+          "type": "boolean",
+          "required": false,
+          "description": "beta"
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false
+        },
+        "color_image": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path: forced color palette"
+        },
+        "init_image": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path: initial image to start from"
+        },
+        "init_image_strength": {
+          "type": "string",
+          "required": false,
+          "description": "0-999 (upstream default 150)"
+        },
+        "seed": {
+          "type": "integer",
+          "required": false
+        }
+      },
+      "script_file": "scripts/resize.lua"
+    },
+    {
+      "name": "normal map",
+      "kind": "action",
+      "description": "Normal maps from art (job; 15-60s). pro mode 0.5 generations / lite mode 0.1, charged only when the map is delivered. An animation strip goes in as frames and comes back as a strip (written with _f<n> suffixes by job get).",
+      "parameters": {
+        "image": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path (sprite or animation strip)"
+        },
+        "frames": {
+          "type": "integer",
+          "required": false,
+          "description": "how many frames the image's strip holds (1-32)"
+        },
+        "convention": {
+          "type": "string",
+          "required": false,
+          "description": "opengl (default: green = up; Godot, Unity, Phaser) or directx (green = down; Unreal)"
+        },
+        "mode": {
+          "type": "string",
+          "required": false,
+          "description": "lite (default, 0.1 generation, recommended) or pro (0.5)"
+        },
+        "kind": {
+          "type": "string",
+          "required": false,
+          "description": "character, object, topdown, side, iso or ui - what the picture is"
+        },
+        "strength": {
+          "type": "string",
+          "required": false,
+          "description": "0-2: how far every pixel tilts away from facing the viewer"
+        },
+        "outline_rounding": {
+          "type": "string",
+          "required": false,
+          "description": "0-3: how much the outline rounds off"
+        },
+        "part_shapes": {
+          "type": "string",
+          "required": false,
+          "description": "0-2: how much the sprite's 3D parts add"
+        },
+        "surface_detail": {
+          "type": "string",
+          "required": false,
+          "description": "0-2: the art's own light and dark as bumps"
+        },
+        "detail_softness": {
+          "type": "string",
+          "required": false,
+          "description": "0.6-3: how much that detail is blurred, in px"
+        }
+      },
+      "script_file": "scripts/normal_map.lua"
+    },
+    {
+      "name": "image to text",
+      "kind": "action",
+      "description": "Describe an image, or answer your own question about it (sync; a small fraction of a generation, ~0.09 for a sprite). data.text carries the answer.",
+      "parameters": {
+        "image": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path"
+        },
+        "prompt": {
+          "type": "string",
+          "required": false,
+          "description": "your own instruction or question about the image (1-2000 chars)"
+        }
+      },
+      "script_file": "scripts/image_to_text.lua"
+    },
+    {
+      "name": "enhance animation prompt",
+      "kind": "action",
+      "description": "Rewrite an action into an upstream-tuned animation prompt (sync, free). data.prompt carries enhanced_prompt.",
+      "parameters": {
+        "first_frame": {
+          "type": "string",
+          "required": true,
+          "description": "filespace path of the first frame"
+        },
+        "action": {
+          "type": "string",
+          "required": true,
+          "description": "1-500 chars, e.g. 'walking', 'jumping', 'sword swing'"
+        },
+        "last_frame": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path of the optional end frame"
+        },
+        "engine": {
+          "type": "string",
+          "required": false,
+          "description": "v3 (default), pixminimax or skeleton-v3 - which animation model the prompt is written for"
+        },
+        "direction": {
+          "type": "string",
+          "required": false,
+          "description": "accepted but not used by pixminimax (its facing is its own field on animate pixminimax)"
+        },
+        "frame_count": {
+          "type": "integer",
+          "required": false,
+          "description": "frames the animation will have (1-40)"
+        }
+      },
+      "script_file": "scripts/enhance_animation_prompt.lua"
+    },
+    {
+      "name": "enhance character prompt",
+      "kind": "action",
+      "description": "Rewrite a character description into an upstream-tuned prompt (sync, free). data.prompt carries enhanced_prompt.",
+      "parameters": {
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "1-2000 chars"
+        },
+        "image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" output frame size (32-256 each)"
+        },
+        "view": {
+          "type": "string",
+          "required": false,
+          "description": "low top-down, high top-down or side"
+        },
+        "outline": {
+          "type": "string",
+          "required": false,
+          "description": "outline style hint (soft guidance, same as create character)"
+        },
+        "detail": {
+          "type": "string",
+          "required": false,
+          "description": "detail level hint (soft guidance)"
+        }
+      },
+      "script_file": "scripts/enhance_character_prompt.lua"
+    },
+    {
+      "name": "enhance pixen prompt",
+      "kind": "action",
+      "description": "Rewrite an image description into an upstream-tuned pixen prompt (sync, free). data.prompt carries enhanced_prompt.",
+      "parameters": {
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "1-2000 chars"
+        },
+        "image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" (16-768, multiples of 4)"
+        },
+        "outline": {
+          "type": "string",
+          "required": false,
+          "description": "pixen outline enum"
+        },
+        "detail": {
+          "type": "string",
+          "required": false,
+          "description": "low detail, medium detail or highly detailed"
+        },
+        "view": {
+          "type": "string",
+          "required": false,
+          "description": "side, low top-down or high top-down"
+        },
+        "direction": {
+          "type": "string",
+          "required": false,
+          "description": "one of the 8 directions"
+        },
+        "no_background": {
+          "type": "boolean",
+          "required": false,
+          "description": "describe the subject on a plain background (no scene)"
+        }
+      },
+      "script_file": "scripts/enhance_pixen_prompt.lua"
+    },
+    {
+      "name": "vfx create",
+      "kind": "action",
+      "description": "Create a visual effect from a plain-words description (job; 30-90s). Quoted at submit (data.quoted_generations), charged on delivery: the quote, or more only past a 25% overrun, never more than 2x. Pass effect_id + conversation to change a saved effect at change-pricing.",
+      "parameters": {
+        "description": {
+          "type": "string",
+          "required": true,
+          "description": "1-8000 chars: what it is, its colours, how it moves, how long"
+        },
+        "sprite": {
+          "type": "string",
+          "required": false,
+          "description": "filespace path: your character or object, PNG or GIF, up to 512x512 per frame"
+        },
+        "sprite_frames": {
+          "type": "integer",
+          "required": false,
+          "description": "1-32: how many equal frames the sprite's PNG strip holds; only with sprite"
+        },
+        "sprite_fps": {
+          "type": "integer",
+          "required": false,
+          "description": "1-60: how fast the sprite's animation plays"
+        },
+        "artist": {
+          "type": "string",
+          "required": false,
+          "description": "lite (default, recommended, ~1 generation for most) or pro"
+        },
+        "effect_id": {
+          "type": "string",
+          "required": false,
+          "description": "change one of your saved effects (a previous result's effect_id)"
+        },
+        "conversation": {
+          "type": "string",
+          "required": false,
+          "description": "the conversation of the previous result - the change is priced as a change"
+        },
+        "name": {
+          "type": "string",
+          "required": false,
+          "description": "1-80 chars: the effect's name in My effects"
+        },
+        "game_pack": {
+          "type": "boolean",
+          "required": false,
+          "description": "also make the game pack ZIP (spritesheets + manifest)"
+        }
+      },
+      "script_file": "scripts/vfx_create.lua"
+    },
+    {
+      "name": "vfx list",
+      "kind": "action",
+      "description": "List your saved effects (sync, free). Cursor pagination: pass limit (1-100), cursor_updated_at and cursor_id from the previous page.",
+      "parameters": {
+        "limit": {
+          "type": "integer",
+          "required": false,
+          "description": "1-100 effects per page"
+        },
+        "cursor_updated_at": {
+          "type": "string",
+          "required": false,
+          "description": "the previous page's last updated_at, exactly as given"
+        },
+        "cursor_id": {
+          "type": "string",
+          "required": false,
+          "description": "the previous page's last id"
+        }
+      },
+      "script_file": "scripts/vfx_list.lua"
+    },
+    {
+      "name": "vfx delete",
+      "kind": "action",
+      "description": "Delete a saved effect (sync).",
+      "parameters": {
+        "effect_id": {
+          "type": "string",
+          "required": true,
+          "description": "the effect to delete"
+        }
+      },
+      "script_file": "scripts/vfx_delete.lua"
     }
   ]
 }

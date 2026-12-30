@@ -104,6 +104,14 @@ shared.DIRECTIONS_PIXMINIMAX = {
 shared.VIEWS_PIXMINIMAX = { "low top-down", "high top-down", "side" }
 shared.VIEWS_ROT8PRO = { "low top-down", "high top-down", "side" }  -- generate-8-rotations-v2 view (no none)
 
+-- #9 image utilities
+shared.DITHERING = { "none", "2x2", "4x4", "8x8" }
+shared.NORMAL_CONVENTIONS = { "opengl", "directx" }
+shared.NORMAL_MODES = { "lite", "pro" }
+shared.NORMAL_KINDS = { "character", "object", "topdown", "side", "iso", "ui" }
+shared.ENHANCE_ENGINES = { "v3", "pixminimax", "skeleton-v3" }
+shared.VIEWS_CHAR = { "low top-down", "high top-down", "side" }  -- enhance character prompt view (no none)
+shared.VFX_ARTISTS = { "lite", "pro" }
 -- #8 editing routes
 shared.EDIT_METHODS = { "text", "reference" }
 shared.EDIT_METHODS_V2 = { "edit_with_text", "edit_with_reference" }
@@ -215,6 +223,9 @@ shared.SIZES = {
   char_state = { min = 32, max = 256 },                                              -- character state override_frame_size FrameSize
   object1 = { min = 16, max = 256 },                                                 -- 1-direction object size (single square)
   object8 = { min = 24, max = 168 },                                                 -- 8-direction object size (below 24 angles indistinguishable, above 168 rejected)
+  -- #9 image utilities
+  removebg = { min = 1, max = 400 },                                                 -- remove-background image canvas
+  resize = { min = 16, max = 200 },                                                  -- resize reference + target canvas
   -- #8 editing + inpainting routes
   edit_ref = { min = 16, max = 400 },                                                -- edit image reference canvas
   edit_canvas = { min = 16, max = 400 },                                             -- edit image target canvas (width/height)

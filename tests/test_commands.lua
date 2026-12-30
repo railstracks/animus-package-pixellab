@@ -1374,6 +1374,206 @@ r = run(mkctx({ description = "l" }))
 check("cof 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
 
 print("")
+-- ==== #9: image utilities ====================================================
+seed_file("u1.png", PNG)
+
+run = load_cmd("unzoom")
+fixture = { status = 200, json = { usage = { cost_if_paid = 0.0 }, image = { base64 = b64.encode("PNG9") },
+  original_size = "256x256", unzoomed_size = "64x64", zoom_factor_detected = 4 } }
+r = run(mkctx({ image = "u1.png" }))
+check("uz sync", r.success == true and r.files ~= nil, r.error)
+check("uz url", captured.url == "https://api.pixellab.ai/v2/unzoom", captured.url)
+check("uz meta", r.meta.original_size == "256x256" and r.meta.zoom_factor_detected == 4, r.error)
+r = run(mkctx({ image = "u1.png", quantize = 300 }))
+check("uz quantize 256 max", r.success == false, r.error)
+r = run(mkctx({ image = "u1.png", quantize = -5 }))
+check("uz quantize -1 min", r.success == false, r.error)
+r = run(mkctx({ image = "u1.png", quantize = 16 }))
+check("uz quantize sent", captured.body:find('"quantize":16', 1, true) ~= nil, captured.body)
+r = run(mkctx({}))
+check("uz image required", r.success == false, r.error)
+
+run = load_cmd("correct_pixelart")
+fixture = { status = 200, json = { usage = { cost_if_paid = 0.0 }, images = { { base64 = b64.encode("PNG9") } } } }
+r = run(mkctx({ images = "u1.png" }))
+check("cp sync", r.success == true and r.files ~= nil, r.error)
+check("cp url", captured.url == "https://api.pixellab.ai/v2/correct-pixelart", captured.url)
+r = run(mkctx({ images = "u1.png", strength = "0.5" }))
+check("cp strength sent", captured.body:find('"strength":0.5', 1, true) ~= nil, captured.body)
+r = run(mkctx({ images = "u1.png", strength = "1.5" }))
+check("cp strength 0-1", r.success == false, r.error)
+r = run(mkctx({}))
+check("cp images required", r.success == false, r.error)
+
+run = load_cmd("reduce_colors")
+fixture = { status = 200, json = { usage = { cost_if_paid = 0.0 }, images = { { base64 = b64.encode("PNG9") } },
+  palette = { "#000000", "#ffffff" }, n_colors = 2 } }
+r = run(mkctx({ images = "u1.png", num_colors = 16 }))
+check("rc sync + palette data", r.success == true and r.data.n_colors == 2 and r.data.palette[1] == "#000000", r.error)
+check("rc url", captured.url == "https://api.pixellab.ai/v2/reduce-colors", captured.url)
+r = run(mkctx({ images = "u1.png", dithering = "4x4", dithering_strength = "7" }))
+check("rc dithering body", captured.body:find('"dithering":"4x4"', 1, true) ~= nil
+  and captured.body:find('"dithering_strength":7', 1, true) ~= nil, captured.body)
+r = run(mkctx({ images = "u1.png", num_colors = 300 }))
+check("rc num_colors 2-256", r.success == false, r.error)
+r = run(mkctx({ images = "u1.png", dithering = "9x9" }))
+check("rc dithering enum", r.success == false and r.error:find("must be one of", 1, true) ~= nil, r.error)
+
+run = load_cmd("remove_background")
+fixture = { status = 200, json = { usage = { cost_if_paid = 0.0 }, image = { base64 = b64.encode("PNG9") } } }
+r = run(mkctx({ image = "u1.png", image_size = "64x64" }))
+check("rb sync", r.success == true and r.files ~= nil, r.error)
+check("rb url", captured.url == "https://api.pixellab.ai/v2/remove-background", captured.url)
+r = run(mkctx({ image = "u1.png", image_size = "64x64", text = "the dragon" }))
+check("rb text body", captured.body:find('"text":"the dragon"', 1, true) ~= nil, captured.body)
+r = run(mkctx({ image = "u1.png", image_size = "64x64", background_removal_task = "remove_complex_background" }))
+check("rb brt body", captured.body:find('"background_removal_task":"remove_complex_background"', 1, true) ~= nil, captured.body)
+r = run(mkctx({ image = "u1.png" }))
+check("rb image_size required", r.success == false, r.error)
+r = run(mkctx({ image = "u1.png", image_size = "64x64", text = string.rep("x", 501) }))
+check("rb text 500 max", r.success == false, r.error)
+
+run = load_cmd("resize")
+fixture = { status = 200, json = { usage = { cost_if_paid = 0.0 }, image = { base64 = b64.encode("PNG9") } } }
+r = run(mkctx({ description = "a dragon", reference_image = "u1.png", reference_image_size = "64x64", target_size = "128x128" }))
+check("rs sync", r.success == true and r.files ~= nil, r.error)
+check("rs url", captured.url == "https://api.pixellab.ai/v2/resize", captured.url)
+check("rs body", captured.body:find('"target_size":{"height":128,"width":128}', 1, true) ~= nil
+  and captured.body:find('"reference_image_size":{"height":64,"width":64}', 1, true) ~= nil, captured.body)
+r = run(mkctx({ description = "d", reference_image = "u1.png", reference_image_size = "64x64", target_size = "128x128",
+  view = "low top-down", direction = "north", init_image = "u1.png", init_image_strength = "120" }))
+check("rs optional body", captured.body:find('"view":"low top-down"', 1, true) ~= nil
+  and captured.body:find('"init_image_strength":120', 1, true) ~= nil, captured.body)
+r = run(mkctx({ description = "d", reference_image = "u1.png", reference_image_size = "64x64", target_size = "128x128",
+  init_image = "u1.png" }))
+check("rs init strength optional", captured.body:find('"init_image_strength"', 1, true) == nil, captured.body)
+r = run(mkctx({ description = "d", reference_image = "u1.png", target_size = "128x128" }))
+check("rs ref size required", r.success == false and r.error:find("reference_image_size", 1, true) ~= nil, r.error)
+r = run(mkctx({ description = "d", reference_image = "u1.png", reference_image_size = "64x64", target_size = "300x128" }))
+check("rs target 16-200", r.success == false, r.error)
+r = run(mkctx({ description = "d", reference_image = "u1.png", reference_image_size = "64x64", target_size = "128x128",
+  view = "isometric" }))
+check("rs view enum", r.success == false and r.error:find("must be one of", 1, true) ~= nil, r.error)
+fixture = { status = 402, json = { detail = "no funds" } }
+r = run(mkctx({ description = "d", reference_image = "u1.png", reference_image_size = "64x64", target_size = "128x128" }))
+check("rs 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
+run = load_cmd("normal_map")
+fixture = { status = 202, json = { background_job_id = "NM1", status = "processing" } }
+r = run(mkctx({ image = "u1.png" }))
+check("nm receipt", r.success == true and r.data.status == "submitted", r.error)
+check("nm url", captured.url == "https://api.pixellab.ai/v2/normal-map", captured.url)
+r = run(mkctx({ image = "u1.png", mode = "pro", convention = "directx", kind = "iso", frames = 8 }))
+check("nm body", captured.body:find('"mode":"pro"', 1, true) ~= nil
+  and captured.body:find('"frames":8', 1, true) ~= nil, captured.body)
+r = run(mkctx({ image = "u1.png", strength = "2.5" }))
+check("nm strength 0-2", r.success == false, r.error)
+r = run(mkctx({ image = "u1.png", detail_softness = "5" }))
+check("nm softness 0.6-3", r.success == false, r.error)
+r = run(mkctx({ image = "u1.png", kind = "isometric" }))
+check("nm kind enum", r.success == false and r.error:find("must be one of", 1, true) ~= nil, r.error)
+fixture = { status = 402, json = { detail = "no funds" } }
+r = run(mkctx({ image = "u1.png" }))
+check("nm 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
+run = load_cmd("image_to_text")
+fixture = { status = 200, json = { usage = { cost_if_paid = 0.09 }, text = "a red apple sprite" } }
+r = run(mkctx({ image = "u1.png" }))
+check("it text", r.success == true and r.data.text == "a red apple sprite", r.error)
+check("it url", captured.url == "https://api.pixellab.ai/v2/image-to-text", captured.url)
+r = run(mkctx({ image = "u1.png", prompt = "what palette?" }))
+check("it prompt body", captured.body:find('"prompt":"what palette?"', 1, true) ~= nil, captured.body)
+r = run(mkctx({ image = "u1.png", prompt = string.rep("x", 2001) }))
+check("it prompt 2000 max", r.success == false, r.error)
+r = run(mkctx({}))
+check("it image required", r.success == false, r.error)
+
+run = load_cmd("enhance_animation_prompt")
+fixture = { status = 200, json = { usage = { cost_if_paid = 0.0 }, enhanced_prompt = "a dragon walking left, 4 frames" } }
+r = run(mkctx({ first_frame = "u1.png", action = "walking" }))
+check("ea prompt", r.success == true and r.data.prompt == "a dragon walking left, 4 frames", r.error)
+check("ea url", captured.url == "https://api.pixellab.ai/v2/enhance-animation-v3-prompt", captured.url)
+r = run(mkctx({ first_frame = "u1.png", action = "walk", last_frame = "u1.png", engine = "skeleton-v3", frame_count = 12 }))
+check("ea body", captured.body:find('"last_frame":{"base64"', 1, true) ~= nil
+  and captured.body:find('"engine":"skeleton-v3"', 1, true) ~= nil, captured.body)
+r = run(mkctx({ first_frame = "u1.png", action = string.rep("x", 501) }))
+check("ea action 500 max", r.success == false, r.error)
+r = run(mkctx({ first_frame = "u1.png", action = "walk", engine = "v2" }))
+check("ea engine enum", r.success == false and r.error:find("must be one of", 1, true) ~= nil, r.error)
+r = run(mkctx({ first_frame = "u1.png" }))
+check("ea action required", r.success == false, r.error)
+r = run(mkctx({ action = "walk" }))
+check("ea first_frame required", r.success == false, r.error)
+
+run = load_cmd("enhance_character_prompt")
+fixture = { status = 200, json = { usage = { cost_if_paid = 0.0 }, enhanced_prompt = "a tiny red apple sprite, side view" } }
+r = run(mkctx({ description = "a tiny red apple", image_size = "64x64" }))
+check("ec prompt", r.success == true and r.data.prompt ~= nil, r.error)
+check("ec url", captured.url == "https://api.pixellab.ai/v2/enhance-character-v3-prompt", captured.url)
+r = run(mkctx({ description = "d", image_size = "64x64", view = "isometric" }))
+check("ec view enum", r.success == false and r.error:find("must be one of", 1, true) ~= nil, r.error)
+r = run(mkctx({ description = "d" }))
+check("ec image_size required", r.success == false, r.error)
+r = run(mkctx({ image_size = "64x64" }))
+check("ec description required", r.success == false, r.error)
+
+run = load_cmd("enhance_pixen_prompt")
+fixture = { status = 200, json = { usage = { cost_if_paid = 0.0 }, enhanced_prompt = "a tiny red apple sprite on a plain background" } }
+r = run(mkctx({ description = "a tiny red apple", image_size = "64x64" }))
+check("epx prompt", r.success == true and r.data.prompt ~= nil, r.error)
+check("epx url", captured.url == "https://api.pixellab.ai/v2/enhance-pixen-prompt", captured.url)
+r = run(mkctx({ description = "a tiny red apple", image_size = "64x64", no_background = "true" }))
+check("epx no_background", captured.body:find('"no_background":true', 1, true) ~= nil, captured.body)
+r = run(mkctx({ description = "d", image_size = "64x64", outline = "lineless", detail = "low detail" }))
+check("epx enums body", captured.body:find('"outline":"lineless"', 1, true) ~= nil
+  and captured.body:find('"detail":"low detail"', 1, true) ~= nil, captured.body)
+r = run(mkctx({ description = "d", image_size = "63x64" }))
+check("epx %4", r.success == false, r.error)
+r = run(mkctx({}))
+check("epx description required", r.success == false, r.error)
+
+-- ---- vfx ---------------------------------------------------------------
+run = load_cmd("vfx_create")
+fixture = { status = 202, json = { background_job_id = "VFX1", status = "processing", quoted_generations = 1 } }
+r = run(mkctx({ description = "a fire trail, orange, 0.5s" }))
+check("vfx receipt", r.success == true and r.data.status == "submitted", r.error)
+check("vfx url", captured.url == "https://api.pixellab.ai/v2/vfx", captured.url)
+check("vfx quoted", r.data.quoted_generations == 1, r.error)
+r = run(mkctx({ description = "fx", sprite = "u1.png", sprite_frames = 4, sprite_fps = 12 }))
+check("vfx sprite body", captured.body:find('"sprite":{"base64"', 1, true) ~= nil
+  and captured.body:find('"sprite_frames":4', 1, true) ~= nil, captured.body)
+r = run(mkctx({ description = "fx", effect_id = "e1", conversation = "c1", name = "Trail", game_pack = "true" }))
+check("vfx change body", captured.body:find('"effect_id":"e1"', 1, true) ~= nil
+  and captured.body:find('"game_pack":true', 1, true) ~= nil, captured.body)
+http_calls = 0
+r = run(mkctx({ description = "fx", sprite_frames = 4 }))
+check("vfx sprite_frames needs sprite", r.success == false and http_calls == 0, r.error)
+r = run(mkctx({ description = "fx", artist = "ultra" }))
+check("vfx artist enum", r.success == false and r.error:find("must be one of", 1, true) ~= nil, r.error)
+r = run(mkctx({ description = "fx", name = string.rep("x", 81) }))
+check("vfx name 80 max", r.success == false, r.error)
+fixture = { status = 402, json = { detail = "no funds" } }
+r = run(mkctx({ description = "fx" }))
+check("vfx 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
+run = load_cmd("vfx_list")
+fixture = { status = 200, json = { usage = { cost_if_paid = 0.0 }, effects = { { id = "e1", name = "Trail" } } } }
+r = run(mkctx({ limit = 5 }))
+check("vl effects", r.success == true and r.data.effects[1].id == "e1", r.error)
+check("vl query", captured.url:find("limit=5", 1, true) ~= nil, captured.url)
+r = run(mkctx({ limit = 5, cursor_updated_at = "2026-12-30T00:00:00Z", cursor_id = "e1" }))
+check("vl cursors", captured.url:find("cursor_updated_at=2026-12-30T00%3A00%3A00Z", 1, true) ~= nil
+  and captured.url:find("cursor_id=e1", 1, true) ~= nil, captured.url)
+r = run(mkctx({ limit = 101 }))
+check("vl limit 1-100", r.success == false, r.error)
+
+run = load_cmd("vfx_delete")
+fixture = { status = 200, json = { usage = { cost_if_paid = 0.0 }, success = true } }
+r = run(mkctx({ effect_id = "e1" }))
+check("vd ok", r.success == true and r.data.success == true, r.error)
+check("vd url", captured.url == "https://api.pixellab.ai/v2/vfx/effects/e1", captured.url)
+r = run(mkctx({}))
+check("vd effect_id required", r.success == false, r.error)
 -- ==== #8: editing + inpainting ==============================================
 -- seeded filespace: the mkctx fs.read reads from TMP; seed_file writes there
 seed_file("ei.png", PNG)

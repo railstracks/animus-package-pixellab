@@ -50,6 +50,19 @@ Source of truth: the PixelLab v2 OpenAPI spec at
 | `animation edit` | POST `/v2/edit-animation-v2` | Edit 2–16 animation frames (job) |
 | `animation interpolate` | POST `/v2/interpolation-v2` | Keyframe → keyframe in-between frames (job; cost follows keyframe size) |
 | `transfer outfit` | POST `/v2/transfer-outfit-v2` | Apply an outfit to 2–16 frames (job) |
+| `unzoom` | POST `/v2/unzoom` | Detect and undo an upscale (sync) |
+| `correct pixelart` | POST `/v2/correct-pixelart` | Clean up stray/misplaced pixels (sync) |
+| `reduce colors` | POST `/v2/reduce-colors` | Quantize to a palette (sync) |
+| `remove background` | POST `/v2/remove-background` | Transparent-background cutout (sync) |
+| `resize` | POST `/v2/resize` | AI-resize: redrawn at target size, 1 generation flat (sync) |
+| `normal map` | POST `/v2/normal-map` | Normal maps from art or strips (job) |
+| `image to text` | POST `/v2/image-to-text` | Describe an image / answer a question (sync) |
+| `enhance animation prompt` | POST `/v2/enhance-animation-v3-prompt` | Upstream-tuned animation prompt (free) |
+| `enhance character prompt` | POST `/v2/enhance-character-v3-prompt` | Upstream-tuned character prompt (free) |
+| `enhance pixen prompt` | POST `/v2/enhance-pixen-prompt` | Upstream-tuned pixen prompt (free) |
+| `vfx create` | POST `/v2/vfx` | Effects from plain words, quoted at submit (job) |
+| `vfx list` | GET `/v2/vfx/effects` | Saved effects, cursor-paginated (free) |
+| `vfx delete` | DELETE `/v2/vfx/effects/{effect_id}` | Delete a saved effect |
 | `edit image` | POST `/v2/edit-image` | Text-guided edit on an explicit target canvas (job) |
 | `edit pixen` | POST `/v2/edit-image-pixen` | Fast pose-preserving edit, 1 generation (job) |
 | `edit pro flash` | POST `/v2/edit-image-pro-flash` | One-image edit at a native size, text or reference (job) |
