@@ -226,7 +226,8 @@ shared.SIZES = {
   -- #9 image utilities
   removebg = { min = 1, max = 400 },                                                 -- remove-background image canvas
   resize = { min = 16, max = 200 },                                                  -- resize reference + target canvas
-  canvas_set = { min = 8, max = 256, step = 4 },                                     -- character/object canvas width+height (each 8-256, %4, non-square allowed)
+  canvas_set = { min = 8, max = 256, step = 4 },                                     -- character canvas width+height (each 8-256, %4, non-square allowed)
+  object_canvas = { min = 8, max = 400, step = 4 },                                  -- object canvas width+height (each 8-400, %4, non-square allowed)
   -- #8 editing + inpainting routes
   edit_ref = { min = 16, max = 400 },                                                -- edit image reference canvas
   edit_canvas = { min = 16, max = 400 },                                             -- edit image target canvas (width/height)

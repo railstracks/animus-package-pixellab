@@ -83,6 +83,22 @@ Source of truth: the PixelLab v2 OpenAPI spec at
 | `character export spritesheet` | GET /v2/characters/{character_id}/spritesheet | sync | Free — ZIP: sheet PNG + layout JSON |
 | `character export gif` | GET /v2/characters/{character_id}/gif | sync | Free — rotations or one animation direction |
 | `character export aseprite` | GET /v2/characters/{character_id}/aseprite | sync | Free — tagged .aseprite file |
+| `object list` | GET /v2/objects | sync | Free — paginated read; page file in `data.file` |
+| `object get` | GET /v2/objects/{object_id} | sync | Free — full detail |
+| `object rename` | PATCH /v2/objects/{object_id} | sync | Free — declared-request (kernel PATCH) |
+| `object state rename` | PATCH /v2/objects/{object_id} | sync | Free — declared-request; state only |
+| `object tags set` | PATCH /v2/objects/{object_id}/tags | sync | Free — declared-request; replaces all tags |
+| `object delete` | DELETE /v2/objects/{object_id} | sync | Free — destructive and irreversible |
+| `object duplicate` | POST /v2/objects/{object_id}/duplicate | sync | Free — animations not copied |
+| `object ungroup` | POST /v2/objects/{object_id}/ungroup | sync | Free — split state into its own object |
+| `object canvas set` | POST /v2/objects/{object_id}/canvas | sync | Free — 8-400 per side, %4, never crops |
+| `object animation delete` | DELETE /v2/objects/{object_id}/animations | sync | Free — by type or group id; ambiguous type refused |
+| `object animation rename` | PATCH /v2/objects/{object_id}/animations/{animation_group_id} | sync | Free — declared-request; every direction |
+| `object animation mirror` | POST /v2/objects/{object_id}/animations/{animation_group_id}/mirror | sync | Free — horizontal flip only (no north/south) |
+| `object export zip` | GET /v2/objects/{object_id}/zip | sync | Free — all states; binary to filespace |
+| `object export spritesheet` | GET /v2/objects/{object_id}/spritesheet | sync | Free — ZIP: sheet PNG + layout JSON |
+| `object export gif` | GET /v2/objects/{object_id}/gif | sync | Free — rotations or one animation direction |
+| `object export aseprite` | GET /v2/objects/{object_id}/aseprite | sync | Free — tagged .aseprite file |
 | `job get` | GET `/v2/background-jobs/{job_id}` | Poll a background job; write result images when completed |
 | `job cancel` | DELETE `/v2/background-jobs/{job_id}` | Cancel a still-processing job (queue position, freeing slot) |
 | `upload` | POST `/v2/uploads` (or `/{ticket}`) | Store an image 3 days; returns the ref tools accept — free |

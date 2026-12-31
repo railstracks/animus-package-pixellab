@@ -815,6 +815,98 @@ One `.aseprite` file: a single layer with every image as a frame, a
 `rotations` tag over the rotation set, one tag per animation direction.
 Covers this state only. Binary in `files`.
 
+## object list — GET /v2/objects (sync, free)
+Paginated library read. `limit` 1-100 (package default 50) and `offset`
+(default 0). Returns the page's rows in `data.rows`, `data.count` = the whole
+object count (not the page's), and writes the page's response JSON to a
+file named in `data.file` (`objects-<stamp>.json`).
+
+## object get — GET /v2/objects/{object_id} (sync, free)
+One object's full detail: name, state name, prompt, size, directions,
+rotation URLs and metadata. All management commands and exports take the id
+from here or from `object list`.
+
+## object rename — PATCH /v2/objects/{object_id} (declared-request, free)
+Renames the object — the name is shared by every state in the group. First half
+of the object rename pair (issue #14): a declared template cannot carry
+optional arguments, and objects have no prompt field, so this is a clean
+split — `object rename` carries `name`, `object state rename` carries
+`state_name`, each exactly one required field. The kernel performs the
+PATCH (AUTHORING.md section 6).
+
+## object state rename — PATCH /v2/objects/{object_id} (declared-request, free)
+Second half of the object rename pair: renames this state only. Single-field
+command — no redundancy (objects have no prompt to carry along).
+
+## object tags set — PATCH /v2/objects/{object_id}/tags (declared-request, free)
+Replaces ALL tags on the object with the provided list (upstream semantics,
+max 20). The list arrives as `tags_json` — a ready-made JSON array string like
+`["chest","wooden"]` — because a declared template cannot carry a Lua array and
+strings insert unescaped.
+
+## object delete — DELETE /v2/objects/{object_id} (sync, free)
+Permanently deletes the object: its record, every rotation image in storage
+and its animations. **Destructive and irreversible.** The result surfaces
+any upstream `error` field.
+
+## object duplicate — POST /v2/objects/{object_id}/duplicate (sync, free)
+Copies this object state into a new state of the same object: rotations,
+tags and project links; animations are NOT copied. The copy is named after
+the source (name (copy), name (copy 2), ...).
+
+## object ungroup — POST /v2/objects/{object_id}/ungroup (sync, free)
+Splits this state off into an object of its own: the new object takes the
+old name with the next copy number; the state keeps its own name, rotations
+and animations. Upstream 400 when there is nothing to split off.
+
+## object canvas set — POST /v2/objects/{object_id}/canvas (sync, free)
+Sets the canvas to `image_size` ("WxH"), adding or removing transparent
+margin around every rotation, centred on the pivot. Artwork is never scaled
+or cropped: width and height each 8-400 (wider than characters), multiples
+of 4, non-square allowed; a size smaller than the artwork is refused
+(upstream 400); 409 while another canvas change of the same object runs.
+
+## object animation delete — DELETE /v2/objects/{object_id}/animations (sync, free)
+Deletes object animations by `animation_type` (matches the display name OR
+the legacy animation name) or by `animation_group_id`, optionally narrowed
+to one `direction`. At least one identifier is required (client-side guard);
+when `animation_type` is ambiguous upstream answers 409 — pass the
+animation_group_id instead.
+
+## object animation rename — PATCH /v2/objects/{object_id}/animations/{animation_group_id} (declared-request, free)
+Renames one animation — every direction of it — addressed by its
+animation_group_id from `object get`. `display_name` is required upstream.
+
+## object animation mirror — POST /v2/objects/{object_id}/animations/{animation_group_id}/mirror (sync, free)
+Creates the missing opposite direction of an animation by flipping
+`source_direction` horizontally (the website's Mirror); the new direction
+joins the same animation group. Upstream enum: east, west, south-east,
+south-west, north-east, north-west — north and south have no horizontal
+mirror. Free: nothing is generated. Upstream 400 when the target direction
+exists already or is not on this asset.
+
+## object export zip — GET /v2/objects/{object_id}/zip (sync, free)
+Every completed state of the object as one ZIP (the website's export):
+rotation and animation frame PNGs plus a top-level metadata.json. Binary:
+written to the filespace and returned in `files`
+(default `object-<id>-<stamp>.zip`).
+
+## object export spritesheet — GET /v2/objects/{object_id}/spritesheet (sync, free)
+A small ZIP holding the uniform-grid sheet PNG plus its layout JSON (row 0
+rotations, then one row per animation direction). Binary in `files`.
+Upstream 400 while the object has no rotation images yet.
+
+## object export gif — GET /v2/objects/{object_id}/gif (sync, free)
+Without parameters: the rotations as a GIF turning through every direction
+(200 ms each). With `animation_group_id` (+ optional `direction`): that
+animation direction as a looping GIF. Pixels kept exact. Binary in `files`.
+No outfit parameter on objects — equipment is characters-only.
+
+## object export aseprite — GET /v2/objects/{object_id}/aseprite (sync, free)
+One `.aseprite` file: a single layer with every image as a frame, a
+`rotations` tag over the rotation set, one tag per animation direction.
+Covers this state only. Binary in `files`.
+
 ## balance get — GET /v2/balance
 
 No parameters. Returns `data.balance_usd` (USD credits) plus the full v2 blocks:
