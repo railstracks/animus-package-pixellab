@@ -70,6 +70,19 @@ Source of truth: the PixelLab v2 OpenAPI spec at
 | `asset save` | POST `/v2/save-to-asset` | Write an image back into the library (free, sync) |
 | `inpaint pro` | POST `/v2/inpaint-v3` | Mask-area inpainting, white = generate (job) |
 | `inpaint pro flash` | POST `/v2/inpaint-image-pro-flash` | Mask-pixel replacement at native size (job) |
+| `character list` | GET /v2/characters | sync | Free — paginated read; page file in `data.file` |
+| `character get` | GET /v2/characters/{character_id} | sync | Free — full detail |
+| `character rename` | PATCH /v2/characters/{character_id} | sync | Free — declared-request (kernel PATCH) |
+| `character state rename` | PATCH /v2/characters/{character_id} | sync | Free — declared-request; state_name + prompt together |
+| `character tags set` | PATCH /v2/characters/{character_id}/tags | sync | Free — declared-request; replaces all tags |
+| `character delete` | DELETE /v2/characters/{character_id} | sync | Free — one state; irreversible |
+| `character duplicate` | POST /v2/characters/{character_id}/duplicate | sync | Free — animations not copied |
+| `character ungroup` | POST /v2/characters/{character_id}/ungroup | sync | Free — split state into its own character |
+| `character canvas set` | POST /v2/characters/{character_id}/canvas | sync | Free — 8-256 per side, %4, never crops |
+| `character export zip` | GET /v2/characters/{character_id}/zip | sync | Free — binary to filespace |
+| `character export spritesheet` | GET /v2/characters/{character_id}/spritesheet | sync | Free — ZIP: sheet PNG + layout JSON |
+| `character export gif` | GET /v2/characters/{character_id}/gif | sync | Free — rotations or one animation direction |
+| `character export aseprite` | GET /v2/characters/{character_id}/aseprite | sync | Free — tagged .aseprite file |
 | `job get` | GET `/v2/background-jobs/{job_id}` | Poll a background job; write result images when completed |
 | `job cancel` | DELETE `/v2/background-jobs/{job_id}` | Cancel a still-processing job (queue position, freeing slot) |
 | `upload` | POST `/v2/uploads` (or `/{ticket}`) | Store an image 3 days; returns the ref tools accept — free |

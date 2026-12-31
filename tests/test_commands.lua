@@ -148,7 +148,7 @@ local captured = {}
 local fixture = nil
 local http_calls = 0
 
-local function mkctx(args, state)
+local function mkctx(args, state, req)
   return {
     now = 1758900000000,
     package = {
@@ -159,25 +159,26 @@ local function mkctx(args, state)
       end
     },
     args = args,
+    request = req,
     http = {
       post = function(url, opts)
         http_calls = http_calls + 1
-        captured = { url = url, body = opts.body, headers = opts.headers }
+        captured = { url = url, body = opts.body, headers = opts.headers, method = "POST" }
         return fixture
       end,
       get = function(url, opts)
         http_calls = http_calls + 1
-        captured = { url = url, headers = opts.headers }
+        captured = { url = url, headers = opts.headers, method = "GET" }
         return fixture
       end,
       delete = function(url, opts)
         http_calls = http_calls + 1
-        captured = { url = url, headers = opts.headers }
+        captured = { url = url, headers = opts.headers, method = "DELETE" }
         return fixture
       end,
       upload = function(url, opts)
         http_calls = http_calls + 1
-        captured = { url = url, opts = opts }
+        captured = { url = url, opts = opts, method = "UPLOAD" }
         return fixture
       end
     },
@@ -446,7 +447,7 @@ check("job get passes last_response through", r.data.last_response.queue_positio
 check("job get still-running note", r.meta.note ~= nil and r.meta.note:find("still running") ~= nil, r.meta.note)
 check("job get no files while processing", r.files == nil)
 check("job get url", captured.url == "https://api.pixellab.ai/v2/background-jobs/J1", captured.url)
-check("job get method", captured.method == nil or captured.method == nil)  -- stub records url only
+check("job get method", captured.method == "GET", captured.method)
 
 -- completed with images: images written to filespace, files returned
 seed_file("out.png", "PIXELS")
@@ -1778,6 +1779,138 @@ check("ipf output_method enum", r.success == false and r.error:find("must be one
 fixture = { status = 402, json = { detail = "no funds" } }
 r = run(mkctx({ image = "ei.png", mask_image = "mask.png", description = "sword" }))
 check("ipf 402 mapped", r.success == false and r.error:find("insufficient balance") ~= nil, r.error)
+
+-- ==== #10: character library ===================================================
+local function readback(p)
+  local f = io.open(TMP .. "/" .. p, "rb")
+  if not f then return nil end
+  local d = f:read("*a")
+  f:close()
+  return d
+end
+seed_file("u1.png", PNG)
+
+-- character list: defaults + URL + page file
+run = load_cmd("character_list")
+fixture = { status = 200, json = { characters = { { id = "c1", name = "Hero" } }, total = 7 } }
+r = run(mkctx({}))
+check("cl url defaults", captured.method == "GET" and captured.url:find("/v2/characters?", 1, true) ~= nil and captured.url:find("limit=50", 1, true) ~= nil and captured.url:find("offset=0", 1, true) ~= nil, captured.url)
+check("cl data", r.success == true and #r.data.rows == 1 and r.data.count == 7, r.error)
+check("cl file", type(r.data.file) == "string" and readback(r.data.file) ~= nil, r.error)
+r = run(mkctx({ limit = "2", offset = "3" }))
+check("cl explicit", captured.url:find("/v2/characters?", 1, true) ~= nil and captured.url:find("limit=2", 1, true) ~= nil and captured.url:find("offset=3", 1, true) ~= nil, captured.url)
+r = run(mkctx({ limit = "101" }))
+check("cl limit range", r.success == false and r.error:find("1-100", 1, true) ~= nil, r.error)
+r = run(mkctx({ limit = "2.5" }))
+check("cl limit int", r.success == false, r.error)
+r = run(mkctx({ offset = "-1" }))
+check("cl offset range", r.success == false, r.error)
+
+-- character get
+run = load_cmd("character_get")
+fixture = { status = 200, json = { id = "abc123", name = "Hero", animation_count = 2 } }
+r = run(mkctx({ character_id = "abc123" }))
+check("cg url", captured.url == "https://api.pixellab.ai/v2/characters/abc123", captured.url)
+check("cg data", r.success == true and r.data.id == "abc123", r.error)
+fixture = { status = 404, json = { detail = "nope" } }
+r = run(mkctx({ character_id = "zz" }))
+check("cg 404", r.success == false and r.error:find("not found", 1, true) ~= nil, r.error)
+
+-- declared-request commands: the kernel performs the PATCH; the script reads ctx.request
+local reqok = { status = 200, json = { id = "abc123", name = "Hero II" } }
+run = load_cmd("character_rename")
+r = run(mkctx({ character_id = "abc123", name = "Hero II" }, nil, reqok))
+check("cr ok", r.success == true and r.data.name == "Hero II", r.error)
+r = run(mkctx({ character_id = "abc123", name = "x" }, nil, nil))
+check("cr no request", r.success == false and r.error:find("declared", 1, true) ~= nil, r.error)
+r = run(mkctx({ character_id = "abc123", name = "x" }, nil, { error = "timeout" }))
+check("cr transport", r.success == false and r.error:find("failed", 1, true) ~= nil, r.error)
+r = run(mkctx({ character_id = "abc123", name = "x" }, nil, { status = 404, json = { detail = "none" } }))
+check("cr 404", r.success == false and r.error:find("not found", 1, true) ~= nil, r.error)
+r = run(mkctx({ character_id = "abc123", name = "x" }, nil, { status = 409 }))
+check("cr 409", r.success == false and r.error:find("no state group", 1, true) ~= nil, r.error)
+run = load_cmd("character_state_rename")
+r = run(mkctx({ character_id = "abc123", state_name = "Idle", prompt = "armored hero" }, nil, reqok))
+check("csr ok", r.success == true, r.error)
+run = load_cmd("character_tags_set")
+r = run(mkctx({ character_id = "abc123", tags_json = '["wizard","magic"]' }, nil, { status = 200, json = { tags = { "wizard", "magic" } } }))
+check("cts ok", r.success == true and r.data.tags[1] == "wizard", r.error)
+r = run(mkctx({ character_id = "abc123", tags_json = "[]" }, nil, { status = 400 }))
+check("cts 400", r.success == false and r.error:find("tag format", 1, true) ~= nil, r.error)
+
+-- delete / duplicate / ungroup
+run = load_cmd("character_delete")
+fixture = { status = 200, json = { success = true, character_id = "abc123", files_deleted = 3, animations_deleted = 1 } }
+r = run(mkctx({ character_id = "abc123" }))
+check("cd url", captured.method == "DELETE" and captured.url == "https://api.pixellab.ai/v2/characters/abc123", captured.url)
+check("cd fields", r.success == true and r.data.files_deleted == 3, r.error)
+fixture = { status = 200, json = { success = true, error = "partial cleanup failure" } }
+r = run(mkctx({ character_id = "abc123" }))
+check("cd error field surfaced", r.success == true and r.data.error == "partial cleanup failure", r.error)
+fixture = { status = 200, json = { id = "new1", group_id = "g1", name = "Hero (copy)", state_name = "Idle" } }
+run = load_cmd("character_duplicate")
+r = run(mkctx({ character_id = "abc123" }))
+check("cdup url", captured.method == "POST" and captured.url == "https://api.pixellab.ai/v2/characters/abc123/duplicate", captured.url)
+check("cdup data", r.success == true and r.data.id == "new1" and r.data.name == "Hero (copy)", r.error)
+run = load_cmd("character_ungroup")
+r = run(mkctx({ character_id = "abc123" }))
+check("cung url", captured.url == "https://api.pixellab.ai/v2/characters/abc123/ungroup", captured.url)
+check("cung data", r.success == true and r.data.id == "new1", r.error)
+
+-- canvas set
+run = load_cmd("character_canvas_set")
+r = run(mkctx({ character_id = "abc123", image_size = "64x64" }))
+check("ccs url", captured.method == "POST" and captured.url == "https://api.pixellab.ai/v2/characters/abc123/canvas", captured.url)
+check("ccs body", captured.body:find('{"image_size":{"height":64,"width":64}}', 1, true) ~= nil, captured.body)
+r = run(mkctx({ character_id = "abc123", image_size = "63x64" }))
+check("ccs step", r.success == false and r.error:find("divisible by 4", 1, true) ~= nil, r.error)
+r = run(mkctx({ character_id = "abc123", image_size = "8x8" }))
+check("ccs min ok", r.success == true, r.error)
+r = run(mkctx({ character_id = "abc123", image_size = "4x64" }))
+check("ccs min bound", r.success == false, r.error)
+r = run(mkctx({ character_id = "abc123", image_size = "300x64" }))
+check("ccs max w", r.success == false, r.error)
+r = run(mkctx({ character_id = "abc123", image_size = "100x300" }))
+check("ccs max h", r.success == false, r.error)
+r = run(mkctx({ character_id = "abc123", image_size = "100x64" }))
+check("ccs nonsquare ok", r.success == true, r.error)
+
+-- exports (binary 200 -> files)
+local zbody = "PK\003\004zipdata"
+local gbody = "GIF89a-frame"
+local abody = "aseprite-bytes"
+fixture = { status = 200, json = nil, body = zbody }
+run = load_cmd("character_export_zip")
+r = run(mkctx({ character_id = "abc123" }))
+check("cez url", captured.url == "https://api.pixellab.ai/v2/characters/abc123/zip", captured.url)
+check("cez file", r.success == true and r.files[1] ~= nil and readback(r.files[1].path) == zbody, r.error)
+r = run(mkctx({ character_id = "abc123", states = "s1,s2" }))
+check("cez states query", captured.url:find("states=", 1, true) ~= nil and captured.url:find("s1", 1, true) ~= nil, captured.url)
+fixture = { status = 200, json = nil, body = zbody }
+run = load_cmd("character_export_spritesheet")
+r = run(mkctx({ character_id = "abc123", outfit = "worn" }))
+check("ces url", captured.url:find("/spritesheet?outfit=worn", 1, true) ~= nil, captured.url)
+check("ces file", r.success == true and r.files[1].path:find("spritesheet", 1, true) ~= nil, r.error)
+fixture = { status = 200, json = nil, body = gbody }
+run = load_cmd("character_export_gif")
+r = run(mkctx({ character_id = "abc123" }))
+check("ceg url bare", captured.url == "https://api.pixellab.ai/v2/characters/abc123/gif", captured.url)
+check("ceg file", r.success == true and readback(r.files[1].path) == gbody, r.error)
+r = run(mkctx({ character_id = "abc123", animation_group_id = "ag1", direction = "south", outfit = "worn" }))
+check("ceg three query", captured.url:find("animation_group_id=ag1", 1, true) ~= nil and captured.url:find("direction=south", 1, true) ~= nil and captured.url:find("outfit=worn", 1, true) ~= nil, captured.url)
+fixture = { status = 200, json = nil, body = abody }
+run = load_cmd("character_export_aseprite")
+r = run(mkctx({ character_id = "abc123" }))
+check("cea url", captured.url == "https://api.pixellab.ai/v2/characters/abc123/aseprite", captured.url)
+check("cea file", r.success == true and readback(r.files[1].path) == abody, r.error)
+fixture = { status = 423, json = { detail = "busy" } }
+run = load_cmd("character_export_zip")
+r = run(mkctx({ character_id = "abc123" }))
+check("cez 423", r.success == false and r.error:find("still being generated", 1, true) ~= nil, r.error)
+fixture = { status = 409, json = { detail = "nothing worn" } }
+run = load_cmd("character_export_spritesheet")
+r = run(mkctx({ character_id = "abc123", outfit = "worn" }))
+check("ces 409", r.success == false and r.error:find("outfit", 1, true) ~= nil, r.error)
 
 if failures == 0 then
   print("test_commands: ALL OK")

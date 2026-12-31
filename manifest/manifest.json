@@ -3086,6 +3086,254 @@
         }
       },
       "script_file": "scripts/vfx_delete.lua"
+    },
+    {
+      "name": "character list",
+      "kind": "action",
+      "description": "List your characters (sync, free). Pagination: limit (1-100, default 50) and offset (default 0). Returns the page's rows in data.rows plus data.count = the whole character count, and writes the page's response JSON to a file named in data.file.",
+      "parameters": {
+        "limit": {
+          "type": "integer",
+          "required": false,
+          "description": "1-100 characters per page (default 50)"
+        },
+        "offset": {
+          "type": "integer",
+          "required": false,
+          "description": "characters to skip (default 0)"
+        }
+      },
+      "script_file": "scripts/character_list.lua"
+    },
+    {
+      "name": "character get",
+      "kind": "action",
+      "description": "Get one character's full detail (sync, free): name, state name, prompt, size, directions, animation count and metadata.",
+      "parameters": {
+        "character_id": {
+          "type": "string",
+          "required": true,
+          "description": "the character state's id (from character list or a create result)"
+        }
+      },
+      "script_file": "scripts/character_get.lua"
+    },
+    {
+      "name": "character rename",
+      "kind": "action",
+      "description": "Rename the character (sync, free): the name is shared by every state of the character. Declared-request command: the kernel performs the PATCH. The name must not contain double quotes or backslashes.",
+      "parameters": {
+        "character_id": {
+          "type": "string",
+          "required": true,
+          "description": "the character state's id (from character list or a create result)"
+        },
+        "name": {
+          "type": "string",
+          "required": true,
+          "description": "new character name (max 120 chars; no double quotes or backslashes)"
+        }
+      },
+      "request": {
+        "method": "PATCH",
+        "url": "{{state.base_url}}/v2/characters/{{args.character_id}}",
+        "headers": {
+          "Authorization": "Bearer {{state.api_token}}"
+        },
+        "body": "{\"name\": \"{{args.name}}\"}"
+      },
+      "script_file": "scripts/character_rename.lua"
+    },
+    {
+      "name": "character state rename",
+      "kind": "action",
+      "description": "Rename this state and set its prompt (sync, free): second half of the rename pair (issue #10). Both fields are sent together: pass the current prompt (from character get) to keep it unchanged. Declared-request command. Values must not contain double quotes or backslashes.",
+      "parameters": {
+        "character_id": {
+          "type": "string",
+          "required": true,
+          "description": "the character state's id (from character list or a create result)"
+        },
+        "state_name": {
+          "type": "string",
+          "required": true,
+          "description": "new name for this state only, e.g. Idle (max 120 chars; no double quotes or backslashes)"
+        },
+        "prompt": {
+          "type": "string",
+          "required": true,
+          "description": "character description later animations and states are made from (max 2000 chars; pass the current one to keep it; no double quotes or backslashes)"
+        }
+      },
+      "request": {
+        "method": "PATCH",
+        "url": "{{state.base_url}}/v2/characters/{{args.character_id}}",
+        "headers": {
+          "Authorization": "Bearer {{state.api_token}}"
+        },
+        "body": "{\"state_name\": \"{{args.state_name}}\", \"prompt\": \"{{args.prompt}}\"}"
+      },
+      "script_file": "scripts/character_state_rename.lua"
+    },
+    {
+      "name": "character tags set",
+      "kind": "action",
+      "description": "Replace all tags on the character (sync, free, upstream semantics). Declared-request command. The list arrives as a ready-made JSON array string: e.g. [\"wizard\",\"magic\"] (max 20 items, strings only).",
+      "parameters": {
+        "character_id": {
+          "type": "string",
+          "required": true,
+          "description": "the character state's id (from character list or a create result)"
+        },
+        "tags_json": {
+          "type": "string",
+          "required": true,
+          "description": "ready-made JSON array string of tags, e.g. [\"wizard\",\"magic\"] (max 20)"
+        }
+      },
+      "request": {
+        "method": "PATCH",
+        "url": "{{state.base_url}}/v2/characters/{{args.character_id}}/tags",
+        "headers": {
+          "Authorization": "Bearer {{state.api_token}}"
+        },
+        "body": "{\"tags\": {{args.tags_json}}}"
+      },
+      "script_file": "scripts/character_tags_set.lua"
+    },
+    {
+      "name": "character delete",
+      "kind": "action",
+      "description": "Delete ONE state of a character with its rotations, animations and files (sync, free). Irreversible. Other states in the same group are untouched; the group is removed only when its last state goes. The result lists what went and surfaces any upstream error field.",
+      "parameters": {
+        "character_id": {
+          "type": "string",
+          "required": true,
+          "description": "the character state's id (from character list or a create result)"
+        }
+      },
+      "script_file": "scripts/character_delete.lua"
+    },
+    {
+      "name": "character duplicate",
+      "kind": "action",
+      "description": "Copy this character state into a new state of the same character (sync, free): rotations, tags and project links; animations are NOT copied. The copy is named after the source (Idle (copy), Idle (copy 2), ...).",
+      "parameters": {
+        "character_id": {
+          "type": "string",
+          "required": true,
+          "description": "the character state's id (from character list or a create result)"
+        }
+      },
+      "script_file": "scripts/character_duplicate.lua"
+    },
+    {
+      "name": "character ungroup",
+      "kind": "action",
+      "description": "Split this state off into a character of its own (sync, free): the new character takes the old name with the next copy number; the state keeps its name, rotations and animations. A single-state character has nothing to split (upstream 400).",
+      "parameters": {
+        "character_id": {
+          "type": "string",
+          "required": true,
+          "description": "the character state's id (from character list or a create result)"
+        }
+      },
+      "script_file": "scripts/character_ungroup.lua"
+    },
+    {
+      "name": "character canvas set",
+      "kind": "action",
+      "description": "Set the character's canvas (sync, free): adds or removes transparent margin around every rotation, centred on the pivot. Artwork is never scaled or cropped: a size smaller than the artwork is refused (upstream 400); 409 while another canvas change runs.",
+      "parameters": {
+        "character_id": {
+          "type": "string",
+          "required": true,
+          "description": "the character state's id (from character list or a create result)"
+        },
+        "image_size": {
+          "type": "string",
+          "required": true,
+          "description": "\"WxH\" (e.g. \"64x64\"); width and height 8-256, multiples of 4; non-square allowed"
+        }
+      },
+      "script_file": "scripts/character_canvas_set.lua"
+    },
+    {
+      "name": "character export zip",
+      "kind": "action",
+      "description": "Download the character with all animations as a ZIP (sync, free): rotations, animation frames, metadata. Binary: written to the filespace, returned in files. Upstream 423 while generation is still running.",
+      "parameters": {
+        "character_id": {
+          "type": "string",
+          "required": true,
+          "description": "the character state's id (from character list or a create result)"
+        },
+        "states": {
+          "type": "string",
+          "required": false,
+          "description": "comma-separated state ids to export, all within this character's group"
+        }
+      },
+      "script_file": "scripts/character_export_zip.lua"
+    },
+    {
+      "name": "character export spritesheet",
+      "kind": "action",
+      "description": "Download the character as a uniform-grid spritesheet PNG plus layout JSON in a small ZIP (sync, free): row 0 rotations, then one row per animation direction. Binary: written to the filespace, returned in files.",
+      "parameters": {
+        "character_id": {
+          "type": "string",
+          "required": true,
+          "description": "the character state's id (from character list or a create result)"
+        },
+        "outfit": {
+          "type": "string",
+          "required": false,
+          "description": "worn = the character wearing its outfit, or an equipment item's item_id"
+        }
+      },
+      "script_file": "scripts/character_export_spritesheet.lua"
+    },
+    {
+      "name": "character export gif",
+      "kind": "action",
+      "description": "Download a GIF (sync, free): without parameters the rotations turning through every direction (200 ms each); with animation_group_id (+ direction) that animation direction as a loop. Pixels kept exact. Binary: written to the filespace, returned in files.",
+      "parameters": {
+        "character_id": {
+          "type": "string",
+          "required": true,
+          "description": "the character state's id (from character list or a create result)"
+        },
+        "animation_group_id": {
+          "type": "string",
+          "required": false,
+          "description": "export this animation instead of the rotations (its animation_group_id from character get)"
+        },
+        "direction": {
+          "type": "string",
+          "required": false,
+          "description": "which direction of the animation (e.g. south)"
+        },
+        "outfit": {
+          "type": "string",
+          "required": false,
+          "description": "worn = the character wearing its outfit, or an equipment item's item_id"
+        }
+      },
+      "script_file": "scripts/character_export_gif.lua"
+    },
+    {
+      "name": "character export aseprite",
+      "kind": "action",
+      "description": "Download this state as one .aseprite file (sync, free): a single layer with every image as a frame, a rotations tag over the rotation set, one tag per animation direction. Covers this state only. Binary: written to the filespace, returned in files.",
+      "parameters": {
+        "character_id": {
+          "type": "string",
+          "required": true,
+          "description": "the character state's id (from character list or a create result)"
+        }
+      },
+      "script_file": "scripts/character_export_aseprite.lua"
     }
   ]
 }

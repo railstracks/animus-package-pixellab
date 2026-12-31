@@ -736,6 +736,85 @@ layer"); `background_removal_task` defaults to remove_simple;
 here). A `context_image` requires its `bounding_box`. Answers 202 with a
 job receipt: take `data.job_id`, then call `job get <job id>`.
 
+## character list — GET /v2/characters (sync, free)
+Paginated library read. `limit` 1-100 (package default 50) and `offset`
+(default 0). Returns the page's rows in `data.rows`, `data.count` = the whole
+character count (not the page's), and writes the page's response JSON to a
+file named in `data.file` (`characters-<stamp>.json`).
+
+## character get — GET /v2/characters/{character_id} (sync, free)
+One character's full detail: name, state name, prompt, size, directions,
+animation count, template and metadata. All management commands and exports
+take the id from here or from `character list`.
+
+## character rename — PATCH /v2/characters/{character_id} (declared-request, free)
+Renames the character — the name is shared by every state in the group.
+First half of the rename pair (issue #10 split proposal): a declared template
+cannot carry optional arguments, so the three upstream body fields are split
+into `character rename` (`name`) and `character state rename`
+(`state_name` + `prompt`, both required). The kernel performs the PATCH
+(AUTHORING.md section 6); values must not contain double quotes or
+backslashes.
+
+## character state rename — PATCH /v2/characters/{character_id} (declared-request, free)
+Second half of the rename pair: renames this state and sets its prompt in one
+call — both are sent together; pass the current prompt (from `character get`)
+to keep it unchanged.
+
+## character tags set — PATCH /v2/characters/{character_id}/tags (declared-request, free)
+Replaces ALL tags on the character with the provided list (upstream
+semantics, max 20). The list arrives as `tags_json` — a ready-made JSON array
+string like `["wizard","magic"]` — because a declared template cannot carry a
+Lua array and strings insert unescaped.
+
+## character delete — DELETE /v2/characters/{character_id} (sync, free)
+Deletes ONE state of a character (the given id) with its rotations,
+animations and files. **Irreversible.** Other states in the same group are
+untouched; the group is removed only when its last state goes. The result
+lists what went (`files_deleted`, `animations_deleted`) and surfaces any
+upstream `error` field.
+
+## character duplicate — POST /v2/characters/{character_id}/duplicate (sync, free)
+Copies this character state into a new state of the same character:
+rotations, tags and project links; animations are NOT copied. The copy is
+named after the source ('Idle (copy)', 'Idle (copy 2)', ...).
+
+## character ungroup — POST /v2/characters/{character_id}/ungroup (sync, free)
+Splits this state off into a character of its own: the new character takes
+the old name with the next copy number; the state keeps its own name,
+rotations and animations. Upstream 400 when there is nothing to split off.
+
+## character canvas set — POST /v2/characters/{character_id}/canvas (sync, free)
+Sets the canvas to `image_size` ("WxH"), adding or removing transparent
+margin around every rotation, centred on the pivot. Artwork is never scaled
+or cropped: width and height each 8-256, multiples of 4, non-square allowed;
+a size smaller than the artwork is refused (upstream 400); 409 while another
+canvas change of the same character is still running.
+
+## character export zip — GET /v2/characters/{character_id}/zip (sync, free)
+Downloads the character with all animations as a ZIP (rotations, animation
+frames, metadata). Optional `states`: comma-separated state ids within the
+character's group. Binary: written to the filespace and returned in `files`
+(default `character-<id>-<stamp>.zip`). Upstream 423 while generation is
+still running.
+
+## character export spritesheet — GET /v2/characters/{character_id}/spritesheet (sync, free)
+A small ZIP holding the uniform-grid sheet PNG plus its layout JSON (row 0
+rotations, then one row per animation direction). Optional `outfit`:
+`worn` = the character wearing its outfit, or an item's `item_id`. Binary in
+`files`. Upstream 409 when outfit=worn with nothing worn.
+
+## character export gif — GET /v2/characters/{character_id}/gif (sync, free)
+Without parameters: the rotations as a GIF turning through every direction
+(200 ms each). With `animation_group_id` (+ optional `direction`): that
+animation direction as a looping GIF. Optional `outfit` as above. Pixels
+kept exact. Binary in `files`.
+
+## character export aseprite — GET /v2/characters/{character_id}/aseprite (sync, free)
+One `.aseprite` file: a single layer with every image as a frame, a
+`rotations` tag over the rotation set, one tag per animation direction.
+Covers this state only. Binary in `files`.
+
 ## balance get — GET /v2/balance
 
 No parameters. Returns `data.balance_usd` (USD credits) plus the full v2 blocks:
