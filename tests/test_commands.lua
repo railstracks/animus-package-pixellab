@@ -2049,6 +2049,154 @@ run = load_cmd("object_export_spritesheet")
 r = run(mkctx({ object_id = "o1" }))
 check("oes 400", r.success == false and r.error:find("export refused", 1, true) ~= nil, r.error)
 
+-- ==== #11: character animations + equipment ====
+run = load_cmd("character_animation_delete")
+fixture = { status = 200, json = { usage = { type = "usd", usd = 0.1 }, success = true, deleted_count = 3, label = "x" } }
+r = run(mkctx({ character_id = "c1", animation_type = "walk" }))
+check("cad url", captured.url == "https://api.pixellab.ai/v2/characters/c1/animations?animation_type=walk", captured.url)
+check("cad ok", r.success == true and r.data.deleted_count == 3, r.error)
+r = run(mkctx({ character_id = "c1", animation_group_id = "g1", direction = "south" }))
+check("cad query", captured.url:find("animation_group_id=g1", 1, true) ~= nil and captured.url:find("direction=south", 1, true) ~= nil, captured.url)
+r = run(mkctx({ character_id = "c1" }))
+check("cad bare wipe allowed", r.success == true, r.error)
+fixture = { status = 404, json = { detail = "none" } }
+r = run(mkctx({ character_id = "zz" }))
+check("cad 404", r.success == false and r.error:find("not found", 1, true) ~= nil, r.error)
+
+run = load_cmd("character_animation_delete_group")
+fixture = { status = 200, json = { usage = { type = "usd", usd = 0.1 }, animation_group_id = "g1", deleted_directions = 4, label = "x" } }
+r = run(mkctx({ character_id = "c1", animation_group_id = "g1" }))
+check("cag url", captured.url == "https://api.pixellab.ai/v2/characters/c1/animations/g1", captured.url)
+check("cag ok", r.success == true and r.data.deleted_directions == 4, r.error)
+r = run(mkctx({ character_id = "c1" }))
+check("cag needs group", r.success == false and r.error:find("animation_group_id required", 1, true) ~= nil, r.error)
+
+run = load_cmd("character_animation_delete_direction")
+fixture = { status = 200, json = { usage = { type = "usd", usd = 0.1 }, animation_group_id = "g1", deleted_directions = 1, label = "x" } }
+r = run(mkctx({ character_id = "c1", animation_group_id = "g1", direction = "south" }))
+check("cadd url", captured.url == "https://api.pixellab.ai/v2/characters/c1/animations/g1/directions/south", captured.url)
+check("cadd ok", r.success == true, r.error)
+r = run(mkctx({ character_id = "c1", animation_group_id = "g1" }))
+check("cadd needs direction", r.success == false and r.error:find("direction required", 1, true) ~= nil, r.error)
+
+run = load_cmd("character_animation_mirror")
+fixture = { status = 200, json = { usage = { type = "usd", usd = 0.1 }, animation_group_id = "g1", source_direction = "east", target_direction = "west", frames_created = 6 } }
+r = run(mkctx({ character_id = "c1", animation_group_id = "g1", source_direction = "east" }))
+check("cam url", captured.url == "https://api.pixellab.ai/v2/characters/c1/animations/g1/mirror", captured.url)
+check("cam body", captured.body == '{"source_direction":"east"}', captured.body)
+check("cam ok", r.success == true and r.data.frames_created == 6, r.error)
+r = run(mkctx({ character_id = "c1", animation_group_id = "g1", source_direction = "north" }))
+check("cam north refused", r.success == false and r.error:find("no horizontal mirror", 1, true) ~= nil, r.error)
+
+-- declared-request: character animation rename
+local reqok = { status = 200, json = { usage = { type = "usd", usd = 0.1 }, animation_group_id = "g1", display_name = "Walk II", directions_renamed = 4 } }
+run = load_cmd("character_animation_rename")
+r = run(mkctx({ character_id = "c1", animation_group_id = "g1", display_name = "Walk II" }, nil, reqok))
+check("car ok", r.success == true and r.data.display_name == "Walk II", r.error)
+r = run(mkctx({ character_id = "c1", animation_group_id = "g1", display_name = "Walk II" }, nil, nil))
+check("car no request", r.success == false and r.error:find("declared", 1, true) ~= nil, r.error)
+r = run(mkctx({ character_id = "c1", animation_group_id = "g1", display_name = "x" }, nil, { status = 404, json = { detail = "none" } }))
+check("car 404", r.success == false and r.error:find("not found", 1, true) ~= nil, r.error)
+
+run = load_cmd("character_equipment_get")
+fixture = { status = 200, json = { usage = { type = "usd", usd = 0.1 }, items = { { id = "it1", slot = "hand", name = "sword" } } } }
+r = run(mkctx({ character_id = "c1" }))
+check("ceg url", captured.url == "https://api.pixellab.ai/v2/characters/c1/equipment", captured.url)
+check("ceg ok", r.success == true and r.data.items[1].name == "sword", r.error)
+
+run = load_cmd("character_equipment_export")
+fixture = { status = 200, json = nil, body = "ZIPEQUIP" }
+r = run(mkctx({ character_id = "c1" }))
+check("cex url", captured.url == "https://api.pixellab.ai/v2/characters/c1/equipment/export", captured.url)
+check("cex file", r.success == true and readback(r.files[1].path) == "ZIPEQUIP", r.error)
+
+run = load_cmd("equipment_item_create")
+fixture = { status = 200, json = { job_id = "J9", usage = { type = "usd", usd = 0.2 }, status = "queued" } }
+r = run(mkctx({ character_id = "c1", slot = "hands", description = "a plain iron sword" }))
+check("eic url", captured.url == "https://api.pixellab.ai/v2/characters/c1/equipment/items", captured.url)
+check("eic body", captured.body == '{"description":"a plain iron sword","slot":"hands"}', captured.body)
+check("eic receipt", r.success == true and r.data.status == "submitted" and r.data.job_id == "J9" and r.data.poll_with == "job get J9", r.error)
+r = run(mkctx({ character_id = "c1", slot = "hands", description = "sword", name = "Ice", use_palette = false, estimate = true }))
+check("eic body2", captured.body == '{"description":"sword","estimate":true,"name":"Ice","slot":"hands","use_palette":false}', captured.body)
+r = run(mkctx({ character_id = "c1", slot = "hips", description = "x" }))
+check("eic bad slot", r.success == false and r.error:find("slot", 1, true) ~= nil, r.error)
+r = run(mkctx({ character_id = "c1", slot = "hands" }))
+check("eic needs desc", r.success == false and r.error:find("description required", 1, true) ~= nil, r.error)
+fixture = { status = 402, json = { detail = "payment required" } }
+r = run(mkctx({ character_id = "c1", slot = "hands", description = "x" }))
+check("eic 402 passthrough", r.success == false and r.error:find("payment required", 1, true) ~= nil, r.error)
+
+run = load_cmd("equipment_item_delete")
+fixture = { status = 200, json = { usage = { type = "usd", usd = 0.1 }, deleted_count = 1, label = "x" } }
+r = run(mkctx({ character_id = "c1", item_id = "it1" }))
+check("eid url", captured.url == "https://api.pixellab.ai/v2/characters/c1/equipment/items/it1", captured.url)
+check("eid ok", r.success == true and r.data.deleted_count == 1, r.error)
+r = run(mkctx({ character_id = "c1" }))
+check("eid needs item", r.success == false and r.error:find("item_id required", 1, true) ~= nil, r.error)
+
+run = load_cmd("equipment_item_recolour")
+fixture = { status = 200, json = { usage = { type = "usd", usd = 0.1 }, item_id = "it1" } }
+r = run(mkctx({ character_id = "c1", item_id = "it1", colour = "steel" }))
+check("eir url", captured.url == "https://api.pixellab.ai/v2/characters/c1/equipment/items/it1/recolour", captured.url)
+check("eir body", captured.body == '{"colour":"steel"}', captured.body)
+check("eir ok", r.success == true, r.error)
+r = run(mkctx({ character_id = "c1", item_id = "it1" }))
+check("eir needs colour", r.success == false and r.error:find("colour required", 1, true) ~= nil, r.error)
+
+run = load_cmd("equipment_item_wear")
+fixture = { status = 200, json = { usage = { type = "usd", usd = 0.1 }, item_id = "it1", worn = true } }
+r = run(mkctx({ character_id = "c1", item_id = "it1", worn = true }))
+check("eiw url", captured.url == "https://api.pixellab.ai/v2/characters/c1/equipment/items/it1/wear", captured.url)
+check("eiw body true", captured.body == '{"worn":true}', captured.body)
+check("eiw ok", r.success == true, r.error)
+r = run(mkctx({ character_id = "c1", item_id = "it1", worn = false }))
+check("eiw body false", captured.body == '{"worn":false}', captured.body)
+r = run(mkctx({ character_id = "c1", item_id = "it1" }))
+check("eiw needs worn", r.success == false and r.error:find("worn required", 1, true) ~= nil, r.error)
+
+run = load_cmd("equipment_wear_on_animation")
+fixture = { status = 200, json = { job_id = "JW", usage = { type = "usd", usd = 0.5 }, status = "queued" } }
+r = run(mkctx({ character_id = "c1", animation_group_id = "g1", item_ids = "i1,i2", directions = "south,east", estimate = true }))
+check("eoa url", captured.url == "https://api.pixellab.ai/v2/characters/c1/equipment/animations/g1", captured.url)
+check("eoa body", captured.body == '{"directions":["south","east"],"estimate":true,"item_ids":["i1","i2"]}', captured.body)
+check("eoa receipt", r.success == true and r.data.status == "submitted" and r.data.poll_with == "job get JW", r.error)
+r = run(mkctx({ character_id = "c1", animation_group_id = "g1", directions = "south,up" }))
+check("eoa bad direction", r.success == false and r.error:find("not a direction", 1, true) ~= nil, r.error)
+r = run(mkctx({ character_id = "c1", animation_group_id = "g1", item_ids = " , ," }))
+check("eoa empty ids", r.success == false and r.error:find("no usable ids", 1, true) ~= nil, r.error)
+r = run(mkctx({ character_id = "c1", animation_group_id = "g1" }))
+check("eoa default empty body", captured.body == "[]", captured.body)
+
+run = load_cmd("equipment_fit_hair")
+fixture = { status = 200, json = { job_id = "JH", usage = { type = "usd", usd = 0.3 } } }
+r = run(mkctx({ character_id = "c1" }))
+check("efh url", captured.url == "https://api.pixellab.ai/v2/characters/c1/equipment/fit-hair", captured.url)
+check("efh receipt", r.success == true and r.data.poll_with == "job get JH", r.error)
+r = run(mkctx({ character_id = "c1", estimate = true }))
+check("efh estimate", captured.body == '{"estimate":true}', captured.body)
+
+run = load_cmd("equipment_take_apart")
+fixture = { status = 200, json = { job_id = "JT", usage = { type = "usd", usd = 0.4 } } }
+r = run(mkctx({ character_id = "c1", from_character_id = "c2" }))
+check("eta url", captured.url == "https://api.pixellab.ai/v2/characters/c1/equipment/take-apart", captured.url)
+check("eta body", captured.body == '{"from_character_id":"c2"}', captured.body)
+check("eta receipt", r.success == true and r.data.poll_with == "job get JT", r.error)
+r = run(mkctx({ character_id = "c1" }))
+check("eta needs from", r.success == false and r.error:find("from_character_id required", 1, true) ~= nil, r.error)
+
+-- declared-request: equipment item rename
+local reqok2 = { status = 200, json = { usage = { type = "usd", usd = 0.1 }, item_id = "it1", name = "Ice" } }
+run = load_cmd("equipment_item_rename")
+r = run(mkctx({ character_id = "c1", item_id = "it1", name = "Ice" }, nil, reqok2))
+check("eirename ok", r.success == true and r.data.name == "Ice", r.error)
+r = run(mkctx({ character_id = "c1", item_id = "it1", name = "Ice" }, nil, nil))
+check("eirename no request", r.success == false and r.error:find("declared", 1, true) ~= nil, r.error)
+r = run(mkctx({ character_id = "c1", item_id = "it1", name = "Ice" }, nil, { status = 404, json = { detail = "none" } }))
+check("eirename 404", r.success == false and r.error:find("not found", 1, true) ~= nil, r.error)
+
+
+
+
 if failures == 0 then
   print("test_commands: ALL OK")
 else
