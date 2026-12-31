@@ -1912,6 +1912,143 @@ run = load_cmd("character_export_spritesheet")
 r = run(mkctx({ character_id = "abc123", outfit = "worn" }))
 check("ces 409", r.success == false and r.error:find("outfit", 1, true) ~= nil, r.error)
 
+-- ==== #14: object library =====================================================
+-- object list: defaults + URL + page file
+run = load_cmd("object_list")
+fixture = { status = 200, json = { objects = { { id = "o1", name = "Chest" } }, total = 3 } }
+r = run(mkctx({}))
+check("ol url defaults", captured.method == "GET" and captured.url:find("/v2/objects?", 1, true) ~= nil and captured.url:find("limit=50", 1, true) ~= nil and captured.url:find("offset=0", 1, true) ~= nil, captured.url)
+check("ol data", r.success == true and #r.data.rows == 1 and r.data.count == 3, r.error)
+check("ol file", type(r.data.file) == "string" and readback(r.data.file) ~= nil, r.error)
+r = run(mkctx({ limit = "101" }))
+check("ol limit range", r.success == false, r.error)
+r = run(mkctx({ offset = "-1" }))
+check("ol offset range", r.success == false, r.error)
+
+-- object get
+run = load_cmd("object_get")
+fixture = { status = 200, json = { id = "o1", name = "Chest", animation_count = 1 } }
+r = run(mkctx({ object_id = "o1" }))
+check("og url", captured.url == "https://api.pixellab.ai/v2/objects/o1", captured.url)
+check("og data", r.success == true and r.data.id == "o1", r.error)
+fixture = { status = 404, json = { detail = "gone" } }
+r = run(mkctx({ object_id = "zz" }))
+check("og 404", r.success == false and r.error:find("not found", 1, true) ~= nil, r.error)
+
+-- declared-request commands read ctx.request
+local oreq = { status = 200, json = { id = "o1", name = "Chest II" } }
+run = load_cmd("object_rename")
+r = run(mkctx({ object_id = "o1", name = "Chest II" }, nil, oreq))
+check("or ok", r.success == true and r.data.name == "Chest II", r.error)
+r = run(mkctx({ object_id = "o1", name = "x" }, nil, nil))
+check("or no request", r.success == false and r.error:find("declared", 1, true) ~= nil, r.error)
+r = run(mkctx({ object_id = "o1", name = "x" }, nil, { status = 409 }))
+check("or 409", r.success == false and r.error:find("no state group", 1, true) ~= nil, r.error)
+run = load_cmd("object_state_rename")
+r = run(mkctx({ object_id = "o1", state_name = "lid open" }, nil, oreq))
+check("osr ok", r.success == true, r.error)
+run = load_cmd("object_tags_set")
+r = run(mkctx({ object_id = "o1", tags_json = '["chest","wooden"]' }, nil, { status = 200, json = { tags = { "chest", "wooden" } } }))
+check("ots ok", r.success == true and r.data.tags[1] == "chest", r.error)
+r = run(mkctx({ object_id = "o1", tags_json = "[]" }, nil, { status = 400 }))
+check("ots 400", r.success == false and r.error:find("tag format", 1, true) ~= nil, r.error)
+run = load_cmd("object_animation_rename")
+r = run(mkctx({ object_id = "o1", animation_group_id = "ag1", display_name = "open" }, nil, { status = 200, json = { animation_group_id = "ag1", display_name = "open" } }))
+check("oar ok", r.success == true and r.data.display_name == "open", r.error)
+r = run(mkctx({ object_id = "o1", animation_group_id = "ag1", display_name = "x" }, nil, { status = 404 }))
+check("oar 404", r.success == false and r.error:find("not found", 1, true) ~= nil, r.error)
+
+-- delete / duplicate / ungroup
+run = load_cmd("object_delete")
+fixture = { status = 200, json = { success = true, object_id = "o1" } }
+r = run(mkctx({ object_id = "o1" }))
+check("od url", captured.method == "DELETE" and captured.url == "https://api.pixellab.ai/v2/objects/o1", captured.url)
+check("od data", r.success == true and r.data.success == true, r.error)
+fixture = { status = 200, json = { success = true, error = "orphan frames left" } }
+r = run(mkctx({ object_id = "o1" }))
+check("od error surfaced", r.success == true and r.data.error == "orphan frames left", r.error)
+run = load_cmd("object_duplicate")
+fixture = { status = 200, json = { id = "o9", group_id = "g1", name = "Chest (copy)", state_name = "closed" } }
+r = run(mkctx({ object_id = "o1" }))
+check("odup url", captured.method == "POST" and captured.url == "https://api.pixellab.ai/v2/objects/o1/duplicate", captured.url)
+check("odup data", r.success == true and r.data.id == "o9", r.error)
+run = load_cmd("object_ungroup")
+r = run(mkctx({ object_id = "o1" }))
+check("oung url", captured.url == "https://api.pixellab.ai/v2/objects/o1/ungroup", captured.url)
+check("oung data", r.success == true and r.data.id == "o9", r.error)
+
+-- canvas set: 8-400 %4 grammar
+run = load_cmd("object_canvas_set")
+fixture = { status = 200, json = { id = "o1", canvas = "96x400" } }
+r = run(mkctx({ object_id = "o1", image_size = "96x400" }))
+check("ocs url", captured.method == "POST" and captured.url == "https://api.pixellab.ai/v2/objects/o1/canvas", captured.url)
+check("ocs body", captured.body:find('{"image_size":{"height":400,"width":96}}', 1, true) ~= nil, captured.body)
+check("ocs max ok", r.success == true, r.error)
+r = run(mkctx({ object_id = "o1", image_size = "404x64" }))
+check("ocs max w bound", r.success == false, r.error)
+r = run(mkctx({ object_id = "o1", image_size = "8x8" }))
+check("ocs min ok", r.success == true, r.error)
+r = run(mkctx({ object_id = "o1", image_size = "50x64" }))
+check("ocs step", r.success == false and r.error:find("divisible by 4", 1, true) ~= nil, r.error)
+
+-- animation delete: guard + query
+run = load_cmd("object_animation_delete")
+fixture = { status = 200, json = { success = true, deleted_count = 2 } }
+http_calls = 0
+r = run(mkctx({ object_id = "o1" }))
+check("oad no target", r.success == false and http_calls == 0, r.error)
+r = run(mkctx({ object_id = "o1", animation_type = "open" }))
+check("oad type url", captured.method == "DELETE" and captured.url:find("/animations?animation_type=open", 1, true) ~= nil, captured.url)
+check("oad data", r.success == true and r.data.deleted_count == 2, r.error)
+r = run(mkctx({ object_id = "o1", animation_group_id = "ag1", direction = "south" }))
+check("oad group+dir", captured.url:find("animation_group_id=ag1", 1, true) ~= nil and captured.url:find("direction=south", 1, true) ~= nil, captured.url)
+fixture = { status = 409, json = { detail = "ambiguous" } }
+r = run(mkctx({ object_id = "o1", animation_type = "open" }))
+check("oad 409", r.success == false, r.error)
+
+-- animation mirror: enum + body
+run = load_cmd("object_animation_mirror")
+fixture = { status = 200, json = { animation_group_id = "ag1", source_direction = "east", target_direction = "west", frames_created = 4 } }
+r = run(mkctx({ object_id = "o1", animation_group_id = "ag1", source_direction = "east" }))
+check("oam url", captured.method == "POST" and captured.url == "https://api.pixellab.ai/v2/objects/o1/animations/ag1/mirror", captured.url)
+check("oam body", captured.body:find('{"source_direction":"east"}', 1, true) ~= nil, captured.body)
+check("oam data", r.success == true and r.data.target_direction == "west", r.error)
+r = run(mkctx({ object_id = "o1", animation_group_id = "ag1", source_direction = "north" }))
+check("oam north refused", r.success == false and r.error:find("north-west", 1, true) ~= nil, r.error)
+r = run(mkctx({ object_id = "o1", animation_group_id = "ag1", source_direction = "bogus" }))
+check("oam enum", r.success == false, r.error)
+
+-- exports (binary 200 -> files)
+local zbody = "PK\003\004zipdata"
+local gbody = "GIF89a-frame"
+local abody = "aseprite-bytes"
+fixture = { status = 200, json = nil, body = zbody }
+run = load_cmd("object_export_zip")
+r = run(mkctx({ object_id = "o1" }))
+check("oez url", captured.url == "https://api.pixellab.ai/v2/objects/o1/zip", captured.url)
+check("oez file", r.success == true and readback(r.files[1].path) == zbody, r.error)
+run = load_cmd("object_export_spritesheet")
+fixture = { status = 200, json = nil, body = zbody }
+r = run(mkctx({ object_id = "o1" }))
+check("oes url", captured.url == "https://api.pixellab.ai/v2/objects/o1/spritesheet", captured.url)
+check("oes file", r.success == true and r.files[1].path:find("spritesheet", 1, true) ~= nil, r.error)
+run = load_cmd("object_export_gif")
+fixture = { status = 200, json = nil, body = gbody }
+r = run(mkctx({ object_id = "o1" }))
+check("oeg url bare", captured.url == "https://api.pixellab.ai/v2/objects/o1/gif", captured.url)
+check("oeg file", r.success == true and readback(r.files[1].path) == gbody, r.error)
+r = run(mkctx({ object_id = "o1", animation_group_id = "ag1", direction = "south" }))
+check("oeg query", captured.url:find("animation_group_id=ag1", 1, true) ~= nil and captured.url:find("direction=south", 1, true) ~= nil, captured.url)
+run = load_cmd("object_export_aseprite")
+fixture = { status = 200, json = nil, body = abody }
+r = run(mkctx({ object_id = "o1" }))
+check("oea url", captured.url == "https://api.pixellab.ai/v2/objects/o1/aseprite", captured.url)
+check("oea file", r.success == true and readback(r.files[1].path) == abody, r.error)
+fixture = { status = 400, json = { detail = "no rotations" } }
+run = load_cmd("object_export_spritesheet")
+r = run(mkctx({ object_id = "o1" }))
+check("oes 400", r.success == false and r.error:find("export refused", 1, true) ~= nil, r.error)
+
 if failures == 0 then
   print("test_commands: ALL OK")
 else
