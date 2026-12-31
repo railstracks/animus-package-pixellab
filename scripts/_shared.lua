@@ -112,6 +112,8 @@ shared.NORMAL_KINDS = { "character", "object", "topdown", "side", "iso", "ui" }
 shared.ENHANCE_ENGINES = { "v3", "pixminimax", "skeleton-v3" }
 shared.VIEWS_CHAR = { "low top-down", "high top-down", "side" }  -- enhance character prompt view (no none)
 shared.VFX_ARTISTS = { "lite", "pro" }
+-- #11 equipment: upstream item-create slots (14 values)
+shared.EQUIP_SLOTS = { "head", "hair", "top", "bottoms", "shoes", "shoulders", "back", "arms", "hands", "waist", "tack", "saddle", "barding", "legwear" }
 -- #8 editing routes
 shared.EDIT_METHODS = { "text", "reference" }
 shared.EDIT_METHODS_V2 = { "edit_with_text", "edit_with_reference" }
@@ -577,14 +579,19 @@ end
 -- Collect submission job ids from a response body. Returns
 -- { ids = {...}, directions = {name = id, ...} } when the body carries job
 -- ids, else nil (+ an error string when a job-ids field is present but
--- carried no usable id). Accepts `background_job_id` (string) and
--- `background_job_ids` — an array, or an object keyed by direction, whose
--- direction names are kept.
+-- carried no usable id). Accepts `background_job_id` (string), plain
+-- `job_id` (string), or `background_job_ids` — an array, or an object keyed
+-- by direction, whose direction names are kept.
 function shared.job_ids(j)
   if type(j) ~= "table" then return nil end
   local out = { ids = {}, directions = {} }
   local found = false
   local v = j.background_job_id
+  if type(v) == "string" and v ~= "" then
+    out.ids[#out.ids + 1] = v
+    found = true
+  end
+  v = j.job_id
   if type(v) == "string" and v ~= "" then
     out.ids[#out.ids + 1] = v
     found = true

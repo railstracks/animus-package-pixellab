@@ -907,6 +907,83 @@ One `.aseprite` file: a single layer with every image as a frame, a
 `rotations` tag over the rotation set, one tag per animation direction.
 Covers this state only. Binary in `files`.
 
+## character animation delete — DELETE /v2/characters/{character_id}/animations (sync, free)
+Deletes character animations: with no filter passed, EVERY animation of the
+character is deleted at once and nothing upstream undoes a delete. Upstream
+prefers `character animation delete group` when you only want all directions
+of one animation. Optional filters narrow the wipe: `animation_type` (display
+name), `animation_group_id`, `direction`.
+200 answers {usage, success, deleted_count, label, error}.
+
+## character animation delete group — DELETE /v2/characters/{character_id}/animations/{animation_group_id} (sync, free)
+Every direction of one animation group (the upstream-preferred, narrower
+alternative to a full wipe). Nothing upstream undoes a delete.
+200 answers {usage, animation_group_id, deleted_directions, label}.
+
+## character animation rename — PATCH /v2/characters/{character_id}/animations/{animation_group_id} (declared-request, free)
+Renames an animation — every direction of it — addressed by its
+animation_group_id from `character get`. `display_name` is required upstream
+(max 120 chars). 200 answers {usage, animation_group_id, display_name,
+directions_renamed}.
+
+## character animation delete direction — DELETE /v2/characters/{character_id}/animations/{animation_group_id}/directions/{direction} (sync, free)
+One direction of one animation group. Nothing upstream undoes a delete.
+200 answers {usage, animation_group_id, deleted_directions, label}.
+
+## character animation mirror — POST /v2/characters/{character_id}/animations/{animation_group_id}/mirror (sync, free)
+Creates a mirrored copy of one animation direction as a new direction
+joining the same group; nothing is generated. `source_direction` must be
+horizontal-mirrorable: east, west, south-east, south-west, north-east,
+north-west — north and south have no horizontal mirror.
+200 answers {usage, animation_group_id, source_direction, target_direction,
+frames_created}.
+
+## character equipment get — GET /v2/characters/{character_id}/equipment (sync, free)
+The character's equipment: worn items, their slots, names.
+
+## character equipment export — GET /v2/characters/{character_id}/equipment/export (sync, free)
+The character's equipment as one ZIP. Binary: written to the filespace and
+returned in `files` (default `character-<id>-equipment-<stamp>.zip`).
+
+## equipment item create — POST /v2/characters/{character_id}/equipment/items (job: 200 + job id)
+Creates one item drawn after `description` — this one piece and nothing
+else — and optional `reference_image`, in the character's palette when it
+has one (`use_palette` default true). Tier 1+; cost charged when the item is
+on the character. `estimate=true` only returns the cost.
+Answers the standard receipt: then call `job get <job id>`.
+
+## equipment item rename — PATCH /v2/characters/{character_id}/equipment/items/{item_id} (declared-request, free)
+Renames an item; an empty name removes it so the description shows instead.
+
+## equipment item delete — DELETE /v2/characters/{character_id}/equipment/items/{item_id} (sync, free)
+Permanently deletes an item — nothing upstream undoes a delete.
+
+## equipment item recolour — POST /v2/characters/{character_id}/equipment/items/{item_id}/recolour (sync, free)
+Recolours an item: `colour` is a colour name (black, white, red, blue,
+steel, gold, auburn ...) or #rrggbb (max 32 chars).
+
+## equipment item wear — POST /v2/characters/{character_id}/equipment/items/{item_id}/wear (sync, free)
+`worn=true` wears the item in its slot; `worn=false` takes it off. One
+command carrying the spec's boolean switch, not two commands.
+
+## equipment wear on animation — POST /v2/characters/{character_id}/equipment/animations/{animation_group_id} (job: 200 + job id)
+Puts worn items onto an animation. Costs far more than the item did and
+copies what is wrong with it, so look at each item alone first (character
+spritesheet with `outfit=<item id>`). Defaults to every worn item;
+`item_ids` and `directions` narrow it; `estimate=true` only returns the
+cost. Answers the standard receipt: then call `job get <job id>`.
+
+## equipment fit hair — POST /v2/characters/{character_id}/equipment/fit-hair (job: 200 + job id)
+Refits the character's hair item(s) onto the current animations. Tier 1+;
+`estimate=true` only returns the cost. Answers the standard receipt: then
+call `job get <job id>`.
+
+## equipment take apart — POST /v2/characters/{character_id}/equipment/take-apart (job: 200 + job id)
+Splits a clothed character back into a paperdoll base plus separate items.
+`from_character_id` is the clothed character this paperdoll base was made
+from. Tier 1+; `estimate=true` only returns the cost. Answers the standard
+receipt: then call `job get <job id>`.
+
 ## balance get — GET /v2/balance
 
 No parameters. Returns `data.balance_usd` (USD credits) plus the full v2 blocks:

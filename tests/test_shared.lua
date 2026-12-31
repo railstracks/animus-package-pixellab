@@ -188,6 +188,14 @@ do
 end
 check("job_ids absent -> nil", shared.job_ids({ foo = 1 }), nil)
 
+-- job_id pickup (#11 equipment job routes)
+do
+  local ids = shared.job_ids({ job_id = "J9" })
+  check("job_ids plain job_id", ids ~= nil and #ids.ids == 1 and ids.ids[1] == "J9", true)
+  check("receipt plain job_id", shared.receipt_status({ status = 200, json = { job_id = "J9" } }), true)
+  check("receipt both ids", shared.receipt_status({ status = 200, json = { job_id = "J9", background_job_id = "A" } }), true)
+end
+
 -- receipt() submit result
 do
   local r = shared.receipt({ background_job_id = "J1", status = "processing" })

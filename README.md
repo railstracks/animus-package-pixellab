@@ -83,6 +83,21 @@ Source of truth: the PixelLab v2 OpenAPI spec at
 | `character export spritesheet` | GET /v2/characters/{character_id}/spritesheet | sync | Free — ZIP: sheet PNG + layout JSON |
 | `character export gif` | GET /v2/characters/{character_id}/gif | sync | Free — rotations or one animation direction |
 | `character export aseprite` | GET /v2/characters/{character_id}/aseprite | sync | Free — tagged .aseprite file |
+| `character animation delete` | DELETE /v2/characters/{character_id}/animations | sync | Free — no filter = wipe every animation; prefer delete group |
+| `character animation delete group` | DELETE /v2/characters/{character_id}/animations/{animation_group_id} | sync | Free — all directions of one group; irreversible |
+| `character animation rename` | PATCH /v2/characters/{character_id}/animations/{animation_group_id} | sync | Free — declared-request; every direction |
+| `character animation delete direction` | DELETE /v2/characters/{character_id}/animations/{animation_group_id}/directions/{direction} | sync | Free — one direction; irreversible |
+| `character animation mirror` | POST /v2/characters/{character_id}/animations/{animation_group_id}/mirror | sync | Free — horizontal flip only (no north/south) |
+| `character equipment get` | GET /v2/characters/{character_id}/equipment | sync | Free — worn items, slots, names |
+| `character equipment export` | GET /v2/characters/{character_id}/equipment/export | sync | Free — binary to filespace |
+| `equipment item create` | POST /v2/characters/{character_id}/equipment/items | job | Tier 1+ — one piece; charged when worn |
+| `equipment item rename` | PATCH /v2/characters/{character_id}/equipment/items/{item_id} | sync | Free — declared-request; empty name removes it |
+| `equipment item delete` | DELETE /v2/characters/{character_id}/equipment/items/{item_id} | sync | Free — destructive and irreversible |
+| `equipment item recolour` | POST /v2/characters/{character_id}/equipment/items/{item_id}/recolour | sync | Free — colour name or #rrggbb |
+| `equipment item wear` | POST /v2/characters/{character_id}/equipment/items/{item_id}/wear | sync | Free — worn=true/false switch |
+| `equipment wear on animation` | POST /v2/characters/{character_id}/equipment/animations/{animation_group_id} | job | Tier 1+ — inspect items alone first (costly) |
+| `equipment fit hair` | POST /v2/characters/{character_id}/equipment/fit-hair | job | Tier 1+ — refit hair onto animations |
+| `equipment take apart` | POST /v2/characters/{character_id}/equipment/take-apart | job | Tier 1+ — clothed character back to paperdoll + items |
 | `object list` | GET /v2/objects | sync | Free — paginated read; page file in `data.file` |
 | `object get` | GET /v2/objects/{object_id} | sync | Free — full detail |
 | `object rename` | PATCH /v2/objects/{object_id} | sync | Free — declared-request (kernel PATCH) |
