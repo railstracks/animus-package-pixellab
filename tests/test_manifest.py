@@ -76,6 +76,16 @@ for c in m["commands"]:
                   isinstance(pd, dict) and isinstance(pd.get("type"), str))
             check(f"'{n}' param '{pn}' type known",
                   pd.get("type") in ("string", "integer", "boolean"), pd.get("type"))
+    req = c.get("request")
+    if req is not None:
+        check(f"declared request '{n}' method",
+              req.get("method") in ("GET", "POST", "PUT", "DELETE", "PATCH"), str(req.get("method")))
+        check(f"declared request '{n}' url prefix",
+              str(req.get("url", "")).startswith("{{state.base_url}}/v2/"), str(req.get("url", "")))
+        check(f"declared request '{n}' auth header",
+              (req.get("headers") or {}).get("Authorization") == "Bearer {{state.api_token}}")
+        if "body" in req:
+            check(f"declared request '{n}' body is string", isinstance(req.get("body"), str))
 
 eh = m.get("egress_hosts")
 check("egress_hosts declared", isinstance(eh, list) and eh == ["api.pixellab.ai"], eh)

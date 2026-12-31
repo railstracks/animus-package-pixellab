@@ -226,6 +226,7 @@ shared.SIZES = {
   -- #9 image utilities
   removebg = { min = 1, max = 400 },                                                 -- remove-background image canvas
   resize = { min = 16, max = 200 },                                                  -- resize reference + target canvas
+  canvas_set = { min = 8, max = 256, step = 4 },                                     -- character/object canvas width+height (each 8-256, %4, non-square allowed)
   -- #8 editing + inpainting routes
   edit_ref = { min = 16, max = 400 },                                                -- edit image reference canvas
   edit_canvas = { min = 16, max = 400 },                                             -- edit image target canvas (width/height)
@@ -744,7 +745,7 @@ function shared.post(ctx, pkg, path, body, timeout_s)
   }
   if timeout_s then opts.timeout_s = timeout_s end
   local r = ctx.http.post(shared.base_url(pkg) .. "/v2" .. path, opts)
-  return shared.interpret(r)
+  return shared.interpret(r, path)
 end
 
 function shared.get(ctx, pkg, path, timeout_s)
@@ -753,7 +754,7 @@ function shared.get(ctx, pkg, path, timeout_s)
   }
   if timeout_s then opts.timeout_s = timeout_s end
   local r = ctx.http.get(shared.base_url(pkg) .. "/v2" .. path, opts)
-  return shared.interpret(r)
+  return shared.interpret(r, path)
 end
 
 -- DELETE <base>/v2<path>, same contract as shared.get (the script bridge
@@ -764,10 +765,10 @@ function shared.delete(ctx, pkg, path, timeout_s)
   }
   if timeout_s then opts.timeout_s = timeout_s end
   local r = ctx.http.delete(shared.base_url(pkg) .. "/v2" .. path, opts)
-  return shared.interpret(r)
+  return shared.interpret(r, path)
 end
 
-function shared.interpret(r)
+function shared.interpret(r, path)
   if r == nil then return { ok = false, error = "no response from transport" } end
   if r.error ~= nil and r.error ~= "" then
     return { ok = false, error = "transport error: " .. tostring(r.error), http_status = r.status }
@@ -792,10 +793,21 @@ function shared.interpret(r)
     why = "rate limited — wait and retry"
   elseif r.status == 400 then
     why = "cancel not possible — job already completed or failed; 'job get' shows the terminal state"
+    local tail = path ~= nil and (path:match("^([^?]+)") or path):match("[^/]+$") or ""
+    if tail == "zip" or tail == "spritesheet" or tail == "gif" or tail == "aseprite" then
+      why = "export refused — the asset is not completed yet, or a bad parameter combination"
+    end
   elseif r.status == 404 then
     why = "not found — wrong id, or the job was cleaned up after completion"
   elseif r.status == 409 then
     why = "job completed while the cancel was being applied — 'job get' shows the result"
+    local tail2 = path ~= nil and (path:match("^([^?]+)") or path):match("[^/]+$") or ""
+    if tail2 == "zip" or tail2 == "spritesheet" or tail2 == "gif" or tail2 == "aseprite" then
+      why = "outfit export refused — nothing worn yet, or the item is not on this asset ('character get' shows equipment)"
+    end
+  elseif r.status == 423 then
+    why = "asset still being generated — export once the job finishes ('job get' shows progress)"
+
   elseif r.status == 529 then
     why = "PixelLab service overloaded — retry shortly"
   else
